@@ -126,6 +126,7 @@
   #resultats td.n { text-align: right; white-space: nowrap; }
   #nuage { width: 100%; height: 240px; display: block; margin-top: 6px; }
   #fiche .moran-fiche { width: 250px; height: 165px; display: block; margin-top: 2px; }
+  .retour-france a { font-size: 18px; line-height: 30px; font-weight: 600; }
   #fiche .titre-moran { font-weight: 600; margin-top: 8px; }
   #fiche .leg-moran { line-height: 1.35; }
   #chargement { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 3000; background: rgba(255,255,255,.85); font-size: 16px; }
@@ -325,7 +326,17 @@ function demarrer() {
   if (geo.bv) echelle = "bv";   // niveau par défaut : bassins de vie, s'ils figurent dans les données
   lireAdresse();
   const options = { renderer: L.canvas({ padding: 0.3 }), zoomSnap: 0.25, preferCanvas: true };
-  carte = L.map("carte", options).fitBounds([[41.3, -5.2], [51.15, 9.6]]);
+  const FRANCE = [[41.3, -5.2], [51.15, 9.6]];
+  carte = L.map("carte", options).fitBounds(FRANCE);
+  // bouton sous le zoom : revenir à la France entière
+  const Retour = L.Control.extend({ options: { position: "topleft" }, onAdd() {
+    const div = L.DomUtil.create("div", "leaflet-bar retour-france");
+    const a = L.DomUtil.create("a", "", div);
+    a.href = "#"; a.title = "Revenir à la France entière"; a.setAttribute("aria-label", a.title); a.textContent = "⌂";
+    L.DomEvent.on(a, "click", e => { L.DomEvent.preventDefault(e); L.DomEvent.stopPropagation(e); carte.flyToBounds(FRANCE, { duration: 0.6 }); });
+    return div;
+  } });
+  new Retour().addTo(carte);
   // Fonds de carte, au choix dans le sélecteur en haut à droite. Le Plan IGN (Géoplateforme, licence
   // ouverte) est proposé par défaut ; le relief ombré et le gris clair viennent d'Esri, sans clé.
   // Les noms des villes sont une couche transparente posée au-dessus des communes.
@@ -684,10 +695,12 @@ function interpretationCumul() {
   if (Number.isFinite(pr.ensemble) && RC) {
     const pc = x => x > 0 && x < 0.005 ? "moins de 1 %" : nb(100 * x) + " %";
     const ref = Math.abs(pr.ensemble - s) > 0.02 ? ` (${pc(pr.ensemble)} en France)` : "";
-    const zeros = pr.regions.filter(r => r[1] === 0).map(r => en(r[0]));
+    const zeros = sansRegionsDominees(pr.regions).filter(r => r[1] === 0).map(r => en(r[0]));
     const fin = zeros.length === 1 ? `, et nulle ${zeros[0]}` : zeros.length > 1 ? `, et nulle ${zeros.slice(0, -1).join(", ")} et ${zeros.at(-1)}`
       : `, et de ${RC.bas[1] < 0.005 ? "" : "seulement "}${pc(RC.bas[1])} ${en(RC.bas[0])}`;
     phrases.push(`La part des habitants qui vivent dans les territoires classés parmi les ${nb(100 * s)} % les plus désavantagés atteint ${pc(RC.h1[1])} ${en(RC.h1[0])} et ${pc(RC.h2[1])} ${en(RC.h2[0])}. Elle est de ${pc(RC.milieu[1])} ${en(RC.milieu[0])}, proche de la moyenne nationale${ref}${fin}.`);
+    const note = noteRegionsDominees();
+    if (note) phrases.push(note);
   }
   // les désavantages se cumulent-ils ?
   if (cumul && n >= 2) {
@@ -1186,7 +1199,33 @@ function phraseTraits(serie, gabarit, f, apres = " en moyenne", avecIdf = true) 
   return t;
 }
 // Régions extrêmes et une région proche de la moyenne. `liste` : [région, valeur], triée par valeur décroissante.
+// Régions dominées par un seul territoire (le bassin de vie de Paris réunit près de 90 % des Franciliens) :
+// elles basculent presque entières d'une classe à l'autre, si bien que leur part n'a pas de sens.
+// On les écarte des comparaisons entre régions, et une phrase le signale.
+function regionsDominees(seuil = 0.5) {
+  if (echelle === "commune") return {};
+  const reg = regionsUnites(), tot = {}, max = {};
+  for (let i = 0; i < U.n; i++) {
+    const k = reg[i], p = U.pop[i] || 0;
+    if (!k) continue;
+    tot[k] = (tot[k] || 0) + p;
+    if (!max[k] || p > U.pop[max[k]]) max[k] = i;
+  }
+  const out = {};
+  for (const k in tot) if (U.pop[max[k]] / tot[k] > seuil) out[k] = { i: max[k], part: U.pop[max[k]] / tot[k] };
+  return out;
+}
+function sansRegionsDominees(liste) {
+  const dom = regionsDominees();
+  return liste.filter(r => !dom[r[0]]);
+}
+function noteRegionsDominees() {
+  const dom = regionsDominees(), k = Object.keys(dom);
+  if (!k.length) return "";
+  return k.map(r => `À cette échelle, un seul territoire, ${U.nom[dom[r].i]}, réunit ${nb(100 * dom[r].part)} % des habitants ${deRegion(r)}. La région bascule donc ${dom[r].part > 0.75 ? "presque entière" : "en grande partie"} d'une classe à l'autre et n'est pas comparée aux autres ici. Mieux vaut la lire à l'échelle des communes.`).join(" ");
+}
 function regionsContrastees(liste, ref) {
+  liste = sansRegionsDominees(liste);
   if (liste.length < 4) return null;
   const milieu = liste.slice(2, -1).reduce((a, b) => Math.abs(b[1] - ref) < Math.abs(a[1] - ref) ? b : a);
   return { h1: liste[0], h2: liste[1], milieu, bas: liste.at(-1) };
@@ -1666,7 +1705,7 @@ function interpretationDouble(T) {
   // régions où la double peine est la plus fréquente
   const reg = regionsUnites(), d = {}, t = {};
   for (let i = 0; i < U.n; i++) { const r = reg[i]; if (!r || c[i] < 0) continue; const p = U.pop[i] || 0; t[r] = (t[r] || 0) + p; if (c[i] === 3) d[r] = (d[r] || 0) + p; }
-  const parts = Object.keys(t).map(r => [r, (d[r] || 0) / t[r]]).sort((u, v) => v[1] - u[1]);
+  const parts = sansRegionsDominees(Object.keys(t).map(r => [r, (d[r] || 0) / t[r]]).sort((u, v) => v[1] - u[1]));
   if (double > 0) {
     const traits = phraseTraits(Array.from(c, k => k < 0 ? NaN : k === 3 ? 1 : 0), "La double peine se concentre surtout {ou}", x => nb(100 * x) + " %", " des habitants", false);
     if (traits) phrases.push(traits);
@@ -1674,6 +1713,8 @@ function interpretationDouble(T) {
   const RC = regionsContrastees(parts, double);
   if (RC && RC.h1[1] > 0) phrases.push(`La double peine touche ${nb(100 * RC.h1[1])} % des habitants ${en(RC.h1[0])} et ${nb(100 * RC.h2[1])} % ${en(RC.h2[0])}, contre ${nb(100 * RC.milieu[1])} % ${en(RC.milieu[0])}, proche de la moyenne, et ${RC.bas[1] > 0 ? nb(100 * RC.bas[1]) + " %" : "aucun"} ${en(RC.bas[0])}.`);
   else if (parts.length >= 2 && parts[0][1] > 0) phrases.push(`La double peine est la plus répandue ${en(parts[0][0])} (${nb(100 * parts[0][1])} % des habitants) et ${en(parts[1][0])} (${nb(100 * parts[1][1])} %).`);
+  const noteDom = noteRegionsDominees();
+  if (noteDom && double > 0) phrases.push(noteDom);
   phrases.push("Les rangs comparent les territoires entre eux. Faire partie des plus exposés ne veut pas dire dépasser un seuil sanitaire.");
   return phrases.join(" ");
 }
