@@ -7,8 +7,7 @@ editor_options:
 
 # Les injustices territoriales en France
 
-<!-- Après la première release, coller ici le badge donné par Zenodo, par exemple :
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.XXXXXXX.svg)](https://doi.org/10.5281/zenodo.XXXXXXX) -->
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24691521.svg)](https://doi.org/10.5281/zenodo.24691521)
 
 Où se cumulent les désavantages en France, et touchent-ils davantage les territoires déjà modestes ? Cette carte interactive réunit, pour chacune des 35 000 communes de métropole (et les arrondissements de Paris, Lyon et Marseille), des indicateurs regroupés en dimensions : niveau de vie (indice européen de défavorisation, chômage), accès aux services (APL, indice SCALe, éloignement des lycées et des formations post-bac), accès au numérique (fibre), éducation (ségrégation sociale entre collèges), environnement et risques (pollution de l'air, nuits chaudes, sites Seveso, catastrophes naturelles), pesticides et eau (usage agricole des pesticides, pesticides et nitrates dans l'eau du robinet), participation politique (abstention), santé (surmortalité à âge et sexe égaux) et trajectoires (emploi et population sur dix ans, revenu et capital immobilier sur plusieurs décennies d'après Julia Cagé et Thomas Piketty).
 
@@ -55,9 +54,8 @@ La pollution de l'air provient des concentrations de fond par commune publiées 
 
 ## Citer cet outil
 
-Feuillet T. (2026), *Les injustices territoriales en France*, outil cartographique interactif, Université de Caen Normandie, UMR CNRS IDEES. <https://tfeuillet.github.io/france_injustices/>
+Feuillet T. (2026), *Les injustices territoriales en France*, outil cartographique interactif, Université de Caen Normandie, UMR CNRS IDEES. <https://doi.org/10.5281/zenodo.24691521>
 
-<!-- Remplacer l'adresse par le DOI Zenodo une fois la première release publiée. -->
 Le bouton « Cite this repository » de GitHub donne la même référence aux formats APA et BibTeX, d'après le fichier `CITATION.cff`.
 
 ## Licences
