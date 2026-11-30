@@ -1,0 +1,32 @@
+cff-version: 1.2.0
+message: "Pour citer cet outil, merci d'utiliser la référence ci-dessous."
+title: "Les injustices territoriales en France"
+type: software
+authors:
+  - given-names: Thierry
+    family-names: Feuillet
+    email: thierry.feuillet@unicaen.fr
+    affiliation: "Université de Caen Normandie, UMR CNRS IDEES"
+    orcid: "https://orcid.org/0000-0002-5494-538X"
+abstract: >-
+  Carte interactive des injustices territoriales en France métropolitaine,
+  à l'échelle des communes, des intercommunalités, des bassins de vie et des
+  zones d'emploi. Les indicateurs (niveau de vie, accès aux services, numérique,
+  éducation, environnement et risques, pesticides et eau, participation
+  politique, santé, trajectoires) sont convertis en rangs de population et
+  cumulés par dimension. L'outil croise aussi un désavantage social et une
+  exposition (double peine), repère les concentrations spatiales (LISA),
+  mesure les relations locales (régression géographiquement pondérée) et
+  hiérarchise les facteurs associés à un indicateur (décomposition de Shapley).
+keywords:
+  - injustice spatiale
+  - inégalités territoriales
+  - justice environnementale
+  - cartographie interactive
+  - géographie quantitative
+  - France
+license: MIT
+version: "1.0.0"
+date-released: "2026-11-30"
+repository-code: "https://github.com/tfeuillet/france_injustices"
+url: "https://tfeuillet.github.io/france_injustices/"

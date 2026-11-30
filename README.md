@@ -7,6 +7,9 @@ editor_options:
 
 # Les injustices territoriales en France
 
+<!-- Après la première release, coller ici le badge donné par Zenodo, par exemple :
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.XXXXXXX.svg)](https://doi.org/10.5281/zenodo.XXXXXXX) -->
+
 Où se cumulent les désavantages en France, et touchent-ils davantage les territoires déjà modestes ? Cette carte interactive réunit, pour chacune des 35 000 communes de métropole (et les arrondissements de Paris, Lyon et Marseille), des indicateurs regroupés en dimensions : niveau de vie (indice européen de défavorisation, chômage), accès aux services (APL, indice SCALe, éloignement des lycées et des formations post-bac), accès au numérique (fibre), éducation (ségrégation sociale entre collèges), environnement et risques (pollution de l'air, nuits chaudes, sites Seveso, catastrophes naturelles), pesticides et eau (usage agricole des pesticides, pesticides et nitrates dans l'eau du robinet), participation politique (abstention), santé (surmortalité à âge et sexe égaux) et trajectoires (emploi et population sur dix ans, revenu et capital immobilier sur plusieurs décennies d'après Julia Cagé et Thomas Piketty).
 
 Chacun coche les indicateurs qui lui paraissent relever de l'injustice. Chaque dimension cochée pèse autant dans le score, quel que soit son nombre d'indicateurs, pour qu'une même information ne compte pas plusieurs fois. La carte peut aussi compter dans combien de dimensions un territoire fait partie des plus défavorisés. Un tableau compare ce que supportent les territoires les plus modestes et les plus aisés.
@@ -16,13 +19,14 @@ L'onglet « Double peine » croise un désavantage social et une exposition, en 
 [Thierry Feuillet](https://tfeuillet.github.io/), Université de Caen Normandie, [UMR CNRS IDEES](https://umr-idees.fr/)\
 [thierry.feuillet\@unicaen.fr](mailto:thierry.feuillet@unicaen.fr)
 
-Le code de cet outil et une partie de ses textes ont été rédigés avec l'aide de l'IAG (Claude, Anthropic). Les questions posées, les choix des méthodes et des indicateurs, la vérification des calculs et la relecture des textes relèvent de l'auteur, qui en assume l'entière responsabilité. L'auteur tient également à remercier plusieurs collègues pour leurs contributions, suggestions et relectures : Julie Bulteau, Fabien Guillot et Clémence Christin.
+Le code de cet outil et une partie de ses textes ont été rédigés avec l'aide de l'IAG (Claude, Anthropic). Les questions posées, les choix des méthodes et des indicateurs, la vérification des calculs et la relecture des textes relèvent de l'auteur, qui en assume l'entière responsabilité. L'auteur tient également à remercier plusieurs collègues pour leurs contributions, suggestions et relectures : Julie Bulteau, Fabien Guillot, Jean-Michel Cador, Clémence Christin, Arnaud Brennetot, Emmanuelle Kesse-Guyot, Olivier Dejardin, Joséphine Bryère et Daniel Delahaye.
 
 ## Refaire la carte chez soi
 
 ``` r
 install.packages(c("sf", "dplyr", "jsonlite", "data.table", "readxl", "melodi", "rmapshaper", "servr", "haven"))
-source("run.R")          # télécharge les données et prépare docs/data/
+source("R/01_donnees.R")  # télécharge les données et calcule les indicateurs (long la première fois)
+source("R/02_export.R")   # écrit les fichiers lus par la carte, dans docs/data/
 servr::httd("docs")      # ouvre la carte
 ```
 
@@ -34,9 +38,8 @@ Chaque indicateur est préparé dans son propre bloc de `R/01_donnees.R`. Si un 
 
 Le dossier `R/` prépare les données. `01_donnees.R` les télécharge et calcule les indicateurs par commune, `02_export.R` écrit les fichiers lus par la carte.
 
-Le dossier `docs/` contient la page (`index.html`) et les calculs, faits dans le navigateur (`moteur.js` pour le score, `lisa.js` pour les concentrations, `gwr.js` pour les corrélations locales, `export.js` pour l'export des cartes). Les calculs ont été vérifiés contre les modules Python de référence : esda pour le LISA, mgwr pour la GWR.
+Le dossier `docs/` contient la page (`index.html`) et les calculs, faits dans le navigateur (`moteur.js` pour le score, `lisa.js` pour les concentrations, `gwr.js` pour les corrélations locales, `export.js` pour l'export des cartes). Les calculs ont été vérifiés contre les modules Python de référence (esda pour le LISA, mgwr pour la GWR) et, pour la GWR, contre le paquet R GWmodel.
 
-Le fichier `.github/workflows/maj.yml` met les données à jour le premier jour de chaque mois.
 
 ## La méthode en quelques mots
 
@@ -48,7 +51,18 @@ Les indicateurs décrivent des territoires et non des personnes.
 
 Le secret statistique masque la pauvreté et le niveau de vie des plus petites communes. Elles reçoivent la valeur de leur intercommunalité, signalée sur la carte.
 
-La pollution de l'air provient de la reconstitution par commune publiée par l'Ineris, qui s'arrête en 2015.
+La pollution de l'air provient des concentrations de fond par commune publiées par l'Ineris, en moyenne sur 2022-2024.
+
+## Citer cet outil
+
+Feuillet T. (2026), *Les injustices territoriales en France*, outil cartographique interactif, Université de Caen Normandie, UMR CNRS IDEES. <https://tfeuillet.github.io/france_injustices/>
+
+<!-- Remplacer l'adresse par le DOI Zenodo une fois la première release publiée. -->
+Le bouton « Cite this repository » de GitHub donne la même référence aux formats APA et BibTeX, d'après le fichier `CITATION.cff`.
+
+## Licences
+
+Le code est sous licence MIT (fichier `LICENSE`). Les données de `docs/data/` sont dérivées de sources publiques, qui gardent chacune leurs propres conditions de réutilisation, la Licence Ouverte d'Etalab pour la plupart. Les données de Solagro ne sont jamais publiées.
 
 ## Contribuer
 

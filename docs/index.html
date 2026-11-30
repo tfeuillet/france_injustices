@@ -219,6 +219,9 @@
 const AUTEUR = '<a href="https://tfeuillet.github.io/" target="_blank" rel="noopener">Thierry Feuillet</a>, Université de Caen Normandie, <a href="https://umr-idees.fr/" target="_blank" rel="noopener">UMR CNRS IDEES</a>';
 const CONTACT = "thierry.feuillet@unicaen.fr";
 const DEPOT = "https://github.com/tfeuillet/france_injustices";     // adresse du dépôt GitHub, pour les propositions
+// DOI attribué par Zenodo (le DOI « concept », qui pointe toujours vers la dernière version), sans « https://doi.org/ ».
+// Laissé vide, la référence à citer donne l'adresse du site.
+const DOI = "";
 // Formulaire de contact : adresse d'envoi d'un service comme Formspree (https://formspree.io), qui
 // transmet chaque message par courriel. Laissée vide, le bouton ouvre la messagerie du visiteur.
 const FORMULAIRE = "https://formspree.io/f/xnpdyavp";
@@ -2515,6 +2518,9 @@ function expliquer() {
     <p>Les données sont téléchargées automatiquement auprès de l'Insee, d'Eurostat, de la DREES, de Santé publique France, de l'Urssaf, de l'Arcep, de l'Ineris, de Géorisques, du ministère de l'Intérieur, du ministère de la Santé, des ministères de l'Éducation nationale et de l'Enseignement supérieur, de Météo-France et de data.gouv.fr, puis mises à jour chaque mois. ${indic("ift") ? `L'usage agricole des pesticides vient de la ${lien(ADONIS.lien, "carte Adonis de Solagro")}, dont les données sont fournies sur demande.` : ""} Dernière mise à jour le ${dateFr(D.date)}. Les trajectoires longues viennent de Julia Cagé et Thomas Piketty (2023), ${lien("https://unehistoireduconflitpolitique.fr/telecharger.html", "<i>Une histoire du conflit politique. Élections et inégalités sociales en France, 1789-2022</i>")}, Le Seuil. Contours des communes et des intercommunalités ${lien("https://www.data.gouv.fr/datasets/contours-administratifs/", "Etalab, d'après l'IGN")}.</p>
     <table><tr><th>Indicateur</th><th>État lors de la dernière mise à jour</th></tr>${rapport}</table>
 
+    <h2>Pour citer cet outil</h2>
+    <p>Feuillet T. (2026), <i>Les injustices territoriales en France</i>, outil cartographique interactif, Université de Caen Normandie, UMR CNRS IDEES. ${DOI ? `<a href="https://doi.org/${DOI}" target="_blank" rel="noopener">https://doi.org/${DOI}</a>` : `<a href="https://tfeuillet.github.io/france_injustices/" target="_blank" rel="noopener">https://tfeuillet.github.io/france_injustices/</a>`}</p>
+
     <h2>Références</h2>
     <ul class="refs">
       <li>Alkire S., Foster J. (2011), « Counting and multidimensional poverty measurement », <i>Journal of Public Economics</i>, 95(7-8), 476-487.</li>
@@ -2566,6 +2572,6 @@ function expliquer() {
 }
 </script>
 <!-- Mesure d'audience (GoatCounter, sans cookie), dans le même tableau de bord que la carte des régions -->
-<script data-goatcounter="https://france-regions.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<script data-goatcounter="https://france-injustices.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
