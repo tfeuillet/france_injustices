@@ -44,6 +44,8 @@
   #fiche .visage { float: right; margin: -2px 0 2px 6px; cursor: help; }
   #fiche .jauge { float: right; position: relative; width: 72px; height: 9px; margin: 4px 2px 2px 12px; border-radius: 5px; cursor: help; }
   #fiche .jauge i { position: absolute; top: -4px; width: 4px; height: 17px; background: #222; border: 1px solid #fff; border-radius: 2px; transform: translateX(-50%); }
+  #message { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 3300; max-width: min(460px, calc(100vw - 24px)); background: #333; color: #fff; padding: 9px 14px; border-radius: 6px; font-size: 13.5px; line-height: 1.4; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+  #message input { width: 100%; margin-top: 6px; font: inherit; font-size: 12.5px; padding: 4px 6px; border: 0; border-radius: 3px; }
   .terme { text-decoration: underline dotted; text-decoration-color: var(--accent); text-underline-offset: 3px; cursor: help; }
   .terme:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   #bulle { position: fixed; z-index: 3200; max-width: min(320px, calc(100vw - 16px)); background: #fff; border: 1px solid #ccc; border-radius: 6px; box-shadow: 0 6px 20px rgba(0,0,0,.2); padding: 9px 26px 9px 11px; font-size: 13px; line-height: 1.42; }
@@ -178,6 +180,7 @@
   <h1><a href="./" title="Revenir à la carte de départ, avec la sélection par défaut">Les injustices territoriales en France</a></h1>
   <div class="cherche"><input id="cherche" type="search" placeholder="Chercher une commune" autocomplete="off" spellcheck="false" aria-label="Chercher une commune"><ul id="propositions" hidden></ul></div>
   <span class="export">Exporter la carte : <button onclick="exporterCarte('png')">PNG</button> <button onclick="exporterCarte('pdf')">PDF</button></span>
+  <button id="b-partager" onclick="partager()" title="Copier le lien de cette carte, avec les indicateurs et l'échelle choisis">Partager</button>
   <button id="b-methode" onclick="basculerMethode()">Méthode et sources</button>
   <button id="b-contact" onclick="ouvrirContact()">Proposer une amélioration</button>
 </header>
@@ -194,6 +197,7 @@
   <aside id="panneau"></aside>
 </main>
 <div id="bulle" hidden></div>
+<div id="message" role="status" aria-live="polite" hidden></div>
 <div id="contact" hidden onclick="if (event.target === this) fermerContact()">
   <div class="boite">
     <button class="fermer" title="Fermer" onclick="fermerContact()">×</button>
@@ -260,6 +264,33 @@ const couleur = r => Number.isNaN(r) ? MANQUE : COULEURS[Math.min(9, Math.floor(
 // Couleur d'un indicateur pour un territoire : celle de son palier pour les indicateurs à paliers, sinon celle de son rang
 const couleurInd = (id, i) => PALIERS[id] ? (Number.isNaN(U.valeurs[id][i]) ? MANQUE : PALIERS_COULEURS[id][palier(id, U.valeurs[id][i])]) : couleur(res.rangs[id][i]);
 const valeurTexte = (ind, v) => Number.isNaN(v) ? "non renseigné" : nb(v, ind.decimales) + (/^(%|€|µ|mg)/.test(ind.unite) ? " " + ind.unite.split(/[ ,]/)[0] : "");
+
+// ---------- Partager ----------
+// L'adresse de la page enregistre déjà la vue (indicateurs, échelle, onglet, réglages). Sur téléphone, on ouvre
+// le menu de partage du système ; ailleurs, on copie le lien. Si la copie est refusée, le lien s'affiche, sélectionné.
+let minuterieMessage = null;
+function montrerMessage(html, duree = 4500) {
+  const m = document.getElementById("message");
+  m.innerHTML = html; m.hidden = false;
+  clearTimeout(minuterieMessage);
+  if (duree) minuterieMessage = setTimeout(() => { m.hidden = true; }, duree);
+  return m;
+}
+function partager() {
+  ecrireAdresse();
+  const url = location.href;
+  if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+    navigator.share({ title: document.title, url }).catch(() => {});
+    return;
+  }
+  const echec = () => {
+    const m = montrerMessage(`Copiez ce lien, il rouvre la carte telle que vous la voyez :<input readonly value="${url.replace(/"/g, "&quot;")}">`, 12000);
+    const champ = m.querySelector("input"); champ.focus(); champ.select();
+  };
+  if (navigator.clipboard && window.isSecureContext)
+    navigator.clipboard.writeText(url).then(() => montrerMessage("Lien copié. Il rouvre la carte telle que vous la voyez, avec les mêmes indicateurs et la même échelle."), echec);
+  else echec();
+}
 
 // ---------- Glossaire ----------
 // Termes de la vue par défaut, définis en deux ou trois phrases dans une bulle qui s'ouvre au clic
