@@ -29,7 +29,7 @@
   main { display: flex; height: calc(100vh - var(--haut-entete, 58px)); }
   #zone { position: relative; flex: 1; }
   #carte { position: absolute; inset: 0; background: #fafafa; }
-  #encart { position: absolute; top: 12px; right: 12px; width: 230px; height: 190px; border: 1px solid #999; z-index: 500; background: #fafafa; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+  #encart { position: absolute; top: 12px; right: 10px; width: 246px; height: 190px; border: 1px solid #999; z-index: 500; background: #fafafa; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
   #encart .titre { position: absolute; top: 2px; left: 6px; z-index: 1000; font-size: 11px; background: rgba(255,255,255,.8); padding: 0 3px; pointer-events: none; }
   #legende { position: absolute; right: 12px; bottom: 24px; z-index: 500; background: rgba(255,255,255,.93); padding: 8px 10px; border-radius: 4px; font-size: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.15); max-width: 250px; }
   #legende .barre { display: flex; height: 12px; margin: 4px 0 2px; }
@@ -51,8 +51,14 @@
   #bulle { position: fixed; z-index: 3200; max-width: min(320px, calc(100vw - 16px)); background: #fff; border: 1px solid #ccc; border-radius: 6px; box-shadow: 0 6px 20px rgba(0,0,0,.2); padding: 9px 26px 9px 11px; font-size: 13px; line-height: 1.42; }
   #bulle p { margin: 4px 0 6px; }
   #bulle .fermer { position: absolute; top: 2px; right: 5px; border: 0; background: none; font-size: 17px; cursor: pointer; color: #666; }
-  .echelle .question { font-size: 12px; color: var(--gris); }
- background: #222; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0,0,0,.4); }
+  .echelles-carte { background: rgba(255,255,255,.95); border-radius: 8px; box-shadow: 0 1px 5px rgba(0,0,0,.22); padding: 6px 7px 7px; font-size: 12.5px; width: 248px; box-sizing: border-box; }
+  .echelles-carte .titre { font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--gris); margin: 0 0 4px 2px; }
+  .echelles-carte .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .echelles-carte button { font: inherit; padding: 4px 2px; border: 1px solid var(--trait); border-radius: 6px; background: #fff; color: #444; cursor: pointer; white-space: nowrap; }
+  .echelles-carte button:hover { border-color: var(--accent); color: var(--accent); }
+  .echelles-carte button.actif { background: #f9ece7; border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .echelles-carte .question { font-size: 11.5px; margin: 5px 0 0 2px; color: var(--gris); }
+  .repere { background: #222; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0,0,0,.4); }
   .cherche { position: relative; }
   .cherche input { font: inherit; font-size: 13.5px; width: 220px; padding: 5px 9px; border: 1px solid #bbb; border-radius: 4px; }
   .cherche input:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
@@ -83,6 +89,8 @@
   #fiche td.n { text-align: right; white-space: nowrap; }
   #cartouche { position: absolute; left: 12px; bottom: 24px; z-index: 500; background: rgba(255,255,255,.93); padding: 6px 9px; font-size: 11px; line-height: 1.35; border-radius: 4px; max-width: 360px; }
   #cartouche a { color: inherit; }
+  /* à l'écran, le cartouche se limite au titre, à l'échelle, à la date et à l'auteur ; les exports le reprennent en entier */
+  #cartouche:not(.complet) .detail { display: none; }
   aside { width: 380px; overflow-y: auto; border-left: 1px solid var(--trait); padding: 12px 16px 30px; }
   aside h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--accent); margin: 18px 0 6px; }
   aside select { width: 100%; font: inherit; padding: 4px; }
@@ -113,6 +121,20 @@
   .petit { font-size: 12px; color: var(--gris); }
   .avance { margin: -4px 0 10px; font-size: 12.5px; color: var(--gris); }
   details.supp { margin: 6px 0 10px; }
+  details.choix { margin: 8px 0 12px; background: #f3efeb; border-radius: 9px; padding: 2px 0; }
+  details.choix > summary { list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer; padding: 9px 10px 9px 12px; }
+  details.choix > summary::-webkit-details-marker { display: none; }
+  details.choix > summary .resume { font-size: 13.5px; line-height: 1.35; }
+  details.choix > summary .ligne1 { display: block; }
+  details.choix > summary .ligne2 { display: block; font-size: 12px; color: var(--gris); margin-top: 2px; }
+  details.choix > summary .modifier { background: var(--accent); color: #fff; font-weight: 600; font-size: 13px; padding: 6px 11px; border-radius: 6px; white-space: nowrap; }
+  details.choix > summary:hover .modifier { background: #6f2c13; }
+  details.choix > summary .modifier::after { content: " ▾"; }
+  details.choix[open] > summary .modifier::after { content: " ▴"; }
+  details.choix[open] { padding-bottom: 8px; }
+  details.choix > :not(summary) { margin-left: 10px; margin-right: 10px; }
+  details.choix .dimension { background: #fff; border-radius: 0 6px 6px 0; }
+  .dimension .compte-dim { float: right; font-weight: 400; font-size: 12px; color: var(--gris); }
   details.supp summary { cursor: pointer; font-weight: 600; font-size: 13px; color: var(--accent); margin-bottom: 4px; }
   .opacite { border-top: 1px solid #ddd; margin-top: 6px; padding-top: 6px; font-size: 12px; }
   .opacite input { width: 90px; vertical-align: middle; }
@@ -123,12 +145,22 @@
   #explications table { border-collapse: collapse; width: 100%; font-size: 13px; margin: 8px 0; }
   #explications th, #explications td { border-bottom: 1px solid #e4e4e4; padding: 5px 6px; text-align: left; vertical-align: top; }
   #explications a { color: inherit; text-decoration-color: var(--accent); text-underline-offset: 2px; }
-  .onglets { display: flex; margin: 4px 0 6px; border-bottom: 1px solid var(--trait); }
-  .onglets button { flex: 1; font: inherit; font-size: 13px; padding: 7px 3px; border: none; border-bottom: 3px solid transparent; background: none; cursor: pointer; color: var(--gris); }
-  .onglets button.actif { border-bottom-color: var(--accent); color: var(--accent); font-weight: 600; }
-  .onglets button.principal { font-weight: 700; font-size: 14px; }
-  .onglets.secondaires { margin-top: -2px; }
-  .onglets.secondaires button { font-size: 12.5px; padding: 6px 4px; white-space: nowrap; }
+  /* Cumul / Double peine : un sélecteur à deux segments, chacun avec une ligne qui dit ce qu'il montre */
+  .onglets { display: flex; gap: 3px; margin: 4px 0 8px; padding: 3px; background: #f3efeb; border-radius: 9px; }
+  .onglets button { flex: 1; font: inherit; padding: 6px 6px 7px; border: 0; border-radius: 7px; background: none; cursor: pointer; color: #6b6460; text-align: center; line-height: 1.2; transition: background .15s, color .15s; }
+  .onglets button b { display: block; font-size: 14.5px; font-weight: 700; }
+  .onglets button small { display: block; font-size: 11.5px; margin-top: 2px; color: inherit; opacity: .85; }
+  .onglets button:hover { color: #333; }
+  .onglets button.actif { background: #fff; color: var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,.14); }
+  .onglets button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  /* Analyses avancées : trois boutons côte à côte, sur le modèle des onglets principaux */
+  .avancees { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 2px 0 10px; }
+  .avancees button { font: inherit; padding: 5px 4px 6px; border: 1px solid var(--trait); border-radius: 8px; background: #fff; color: #444; cursor: pointer; line-height: 1.2; text-align: center; }
+  .avancees button b { display: block; font-size: 12.5px; font-weight: 600; }
+  .avancees button small { display: block; font-size: 11px; margin-top: 1px; color: var(--gris); }
+  .avancees button:hover { border-color: var(--accent); color: var(--accent); }
+  .avancees button.actif { background: #f9ece7; border-color: var(--accent); color: var(--accent); }
+  .avancees button.actif small { color: var(--accent); }
   .commandes { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
   .commandes button { font: inherit; font-size: 12.5px; padding: 3px 9px; border: 1px solid var(--accent); border-radius: 4px; background: #fff; color: var(--accent); cursor: pointer; }
   .commandes button:hover { background: var(--accent); color: #fff; }
@@ -162,7 +194,14 @@
     main { flex-direction: column; height: auto; }
     #zone { height: 62vh; flex: none; }
     aside { width: auto; border-left: none; padding: 8px 12px 30px; }
-    #encart { width: 120px; height: 100px; top: 8px; right: 8px; }
+    #encart { width: 120px; height: 100px; right: 10px; }
+    .echelles-carte { width: auto; padding: 4px; }
+    .echelles-carte:not(.ouvert) .titre, .echelles-carte:not(.ouvert) .question, .echelles-carte:not(.ouvert) .grille button:not(.actif) { display: none; }
+    .echelles-carte:not(.ouvert) .grille { grid-template-columns: 1fr; }
+    .echelles-carte .grille button.actif::after { content: " ▾"; }
+    .echelles-carte.ouvert { width: 248px; padding: 6px 7px 7px; }
+    .echelles-carte.ouvert button { font-size: 12px; }
+    .echelles-carte.ouvert .grille button.actif::after { content: ""; }
     #encart .titre { font-size: 9px; }
     #cartouche { display: none; }
     #legende { right: 6px; bottom: 18px; padding: 4px 6px; font-size: 10.5px; max-width: 160px; }
@@ -191,7 +230,7 @@
     <div id="fiche"></div>
     <div id="legende"></div>
     <div id="cartouche"></div>
-    <div id="chargement">Chargement des 35 000 communes…</div>
+    <div id="chargement">Chargement de la carte…</div>
   </div>
   <div class="seulement-mobile vers-panneau">Réglages, classement des villes et explications ci-dessous ↓</div>
   <aside id="panneau"></aside>
@@ -421,9 +460,20 @@ function lireAdresse() {
 }
 
 // ---------- Démarrage ----------
-Promise.all(["data/donnees.json", "data/communes.geojson", "data/epci.geojson"].map(f => fetch(f).then(r => { if (!r.ok) throw new Error(f); return r.json(); })))
-  .then(([d, gc, ge]) => {
-    D = normaliser(d); geoCommunes = gc; geoEpci = ge; geo = { commune: gc, epci: ge };
+// Les contours des 35 000 communes (le fichier le plus lourd) ne sont chargés d'emblée que si l'adresse
+// demande l'échelle communale. Sinon, la carte s'affiche sans eux, et ils arrivent en arrière-plan.
+let promesseCommunes = null;
+function chargerCommunes() {
+  if (!promesseCommunes) promesseCommunes = fetch("data/communes.geojson")
+    .then(r => { if (!r.ok) throw new Error("data/communes.geojson"); return r.json(); })
+    .then(g => { geoCommunes = g; geo.commune = g; return g; })
+    .catch(e => { promesseCommunes = null; throw e; });
+  return promesseCommunes;
+}
+const lire = f => fetch(f).then(r => { if (!r.ok) throw new Error(f); return r.json(); });
+Promise.all([lire("data/donnees.json"), lire("data/epci.geojson"), /(^|[#&])e=commune(&|$)/.test(location.hash) ? chargerCommunes() : null])
+  .then(([d, ge]) => {
+    D = normaliser(d); geoEpci = ge; geo.epci = ge;
     // bassins de vie et zones d'emploi : seulement s'ils figurent dans les données
     const autres = ["bv", "ze"].filter(n => zonesDe(D, n));
     return Promise.all(autres.map(n => fetch(`data/${n}.geojson`).then(r => r.ok ? r.json() : null).catch(() => null)))
@@ -480,61 +530,116 @@ function demarrer() {
   encart = L.map("encart", { renderer: L.canvas(), zoomControl: false, attributionControl: false, dragging: false, scrollWheelZoom: false,
     doubleClickZoom: false, boxZoom: false, keyboard: false, touchZoom: false }).fitBounds(IDF);
   encart.on("click", () => carte.flyToBounds(encart.getBounds()));
-  const dansIDF = i => ["75", "92", "93", "94"].includes(D.communes.dep[i]);
   // Chaque unité a un fin contour gris (un liseré blanc donnait l'impression de trous) ;
   // les limites des départements sont tracées par-dessus, en gris plus foncé.
-  const style = { weight: 0.3, color: CONTOUR, opacity: 0.6, fillOpacity: opacite };
-  couches.commune = L.geoJSON(geoCommunes, { style }).addTo(carte);
+  const style = STYLE_UNITES();
   for (const n of niveauxDispo().filter(n => n !== "commune")) {
     couches[n] = L.geoJSON(geo[n], { style: { ...style, weight: 0.5, opacity: 0.8 } });
     couches[n + "Encart"] = L.geoJSON(geo[n], { style: { ...style, weight: 0.5, opacity: 0.8 } });
     const rang = new Map(zonesDe(D, n).code.map((c, k) => [c, k]));
     for (const nom of [n, n + "Encart"]) couches[nom].eachLayer(l => l.indice = rang.get(l.feature.properties.code));
   }
-  couches.communeEncart = L.geoJSON({ type: "FeatureCollection", features: geoCommunes.features.filter(f => dansIDF(f.properties.i)) }, { style: { ...style, weight: 0.4 } }).addTo(encart);
-  if (couches.communeEncart.getLayers().length) encart.fitBounds(couches.communeEncart.getBounds(), { padding: [4, 4] });
+  if (geoCommunes) construireCommunes();
   fetch("data/departements.geojson").then(r => r.ok ? r.json() : null).then(g => {
     if (!g) return;
     geoDep = g;
     const trait = { color: "#3c3c3c", weight: 0.8, opacity: 0.55, interactive: false };
     couches.dep = [L.geoJSON(g, { style: trait, interactive: false }).addTo(carte), L.geoJSON(g, { style: trait, interactive: false }).addTo(encart)];
   }).catch(() => {});
-  for (const nom of ["commune", "communeEncart"]) couches[nom].eachLayer(l => l.indice = l.feature.properties.i);
-  for (const nom in couches) {
-    const trait = couches[nom].options.style.weight;
-    couches[nom].trait = trait;
-    // survol : fiche provisoire, sauf si une fiche est épinglée
-    couches[nom].on("mouseover", e => { if (epingle || TACTILE) return; montrer(e.layer.indice, e.layer);
-      document.getElementById("fiche").insertAdjacentHTML("beforeend", `<div class="petit" style="margin-top:4px;color:#888">Cliquer pour garder la fiche ouverte</div>`); });
-    couches[nom].on("mouseout", e => { if (epingle || TACTILE) return; document.getElementById("fiche").style.display = "none";
-      e.layer.setStyle({ weight: trait, color: CONTOUR }); if (mode === "liens") dessinerNuage(); if (mode === "lisa") dessinerMoran(); if (mode === "double") surlignerDP(-1); });
-    // clic : la fiche reste affichée ; un second clic sur le même territoire la libère
-    couches[nom].on("click", e => {
-      L.DomEvent.stopPropagation(e);
-      const meme = epingle && epingle.layer === e.layer;
-      liberer();
-      if (!meme && e.layer.indice !== undefined) { epingle = { i: e.layer.indice, layer: e.layer, echelle }; montrerEpingle(); }
-    });
-  }
+  for (const nom in couches) if (!nom.startsWith("commune")) brancherCouche(nom);   // les communes sont branchées à leur construction
   carte.on("click", liberer); encart.on("click", liberer);
   L.DomEvent.disableClickPropagation(document.getElementById("fiche"));
   L.DomEvent.disableScrollPropagation(document.getElementById("fiche"));
   document.getElementById("chargement").style.display = "none";
   brancherRecherche();
+  brancherEchelles();
   mettreAJour(true);
+  // les communes arrivent en arrière-plan, pour que le passage à cette échelle soit ensuite immédiat
+  setTimeout(() => chargerCommunes().catch(() => {}), 2500);
+}
+
+// Style des territoires : un fin contour gris, et l'opacité choisie dans le sélecteur des fonds
+const STYLE_UNITES = () => ({ weight: 0.3, color: CONTOUR, opacity: 0.6, fillOpacity: opacite });
+// Survol, clic et fiche, pour chaque couche de territoires
+function brancherCouche(nom) {
+  const trait = couches[nom].options.style.weight;
+  couches[nom].trait = trait;
+  // survol : fiche provisoire, sauf si une fiche est épinglée
+  couches[nom].on("mouseover", e => { if (epingle || TACTILE) return; montrer(e.layer.indice, e.layer);
+    document.getElementById("fiche").insertAdjacentHTML("beforeend", `<div class="petit" style="margin-top:4px;color:#888">Cliquer pour garder la fiche ouverte</div>`); });
+  couches[nom].on("mouseout", e => { if (epingle || TACTILE) return; document.getElementById("fiche").style.display = "none";
+    e.layer.setStyle({ weight: trait, color: CONTOUR }); if (mode === "liens") dessinerNuage(); if (mode === "lisa") dessinerMoran(); if (mode === "double") surlignerDP(-1); });
+  // clic : la fiche reste affichée ; un second clic sur le même territoire la libère
+  couches[nom].on("click", e => {
+    L.DomEvent.stopPropagation(e);
+    const meme = epingle && epingle.layer === e.layer;
+    liberer();
+    if (!meme && e.layer.indice !== undefined) { epingle = { i: e.layer.indice, layer: e.layer, echelle }; montrerEpingle(); }
+  });
+}
+// Couches des communes, sur la carte et dans l'encart de Paris, une fois leurs contours chargés
+function construireCommunes() {
+  if (couches.commune || !geoCommunes) return;
+  const style = STYLE_UNITES(), dansIDF = i => ["75", "92", "93", "94"].includes(D.communes.dep[i]);
+  couches.commune = L.geoJSON(geoCommunes, { style });
+  couches.communeEncart = L.geoJSON({ type: "FeatureCollection", features: geoCommunes.features.filter(f => dansIDF(f.properties.i)) }, { style: { ...style, weight: 0.4 } });
+  for (const nom of ["commune", "communeEncart"]) { couches[nom].eachLayer(l => l.indice = l.feature.properties.i); brancherCouche(nom); }
+}
+// Passage aux communes avant que leurs contours soient arrivés : on attend, avec un message
+function attendreCommunes() {
+  montrerMessage("Chargement des contours des 35 000 communes…", 0);
+  document.body.style.cursor = "progress";
+  chargerCommunes().then(() => { document.body.style.cursor = ""; document.getElementById("message").hidden = true; mettreAJour(true); })
+    .catch(() => { document.body.style.cursor = ""; echelle = geo.bv ? "bv" : "epci"; mettreAJour(true);
+      montrerMessage("Les contours des communes n'ont pas pu être chargés. Réessayez dans un instant."); });
+}
+
+// ---------- Choix de l'échelle, sur la carte ----------
+// Un encart en haut à droite de la carte ; l'encart de Paris (échelle communale) se place juste dessous.
+let boiteEchelles = null;
+function brancherEchelles() {
+  const Echelles = L.Control.extend({ options: { position: "topright" }, onAdd() {
+    const div = L.DomUtil.create("div", "echelles-carte");
+    L.DomEvent.disableClickPropagation(div); L.DomEvent.disableScrollPropagation(div);
+    div.addEventListener("click", e => {
+      const b = e.target.closest("button[data-n]");
+      if (!b) return;
+      // sur téléphone, l'encart replié ne montre que l'échelle active : la toucher le déplie
+      if (b.dataset.n === echelle) { div.classList.toggle("ouvert"); majEchelles(); return; }
+      div.classList.remove("ouvert"); echelle = b.dataset.n; mettreAJour(true);
+    });
+    return div;
+  } });
+  boiteEchelles = new Echelles().addTo(carte).getContainer();
+}
+function majEchelles() {
+  if (!boiteEchelles) return;
+  boiteEchelles.innerHTML = `<div class="grille">${niveauxDispo().map(n =>
+    `<button data-n="${n}" class="${n === echelle ? "actif" : ""}" aria-pressed="${n === echelle}">${NIVEAUX[n].titre}</button>`).join("")}</div>`
+    + (QUESTION_NIVEAU[echelle] ? `<div class="question">${terme(echelle, QUESTION_NIVEAU[echelle])}</div>` : "");
+  // l'encart de Paris, quand il est affiché, se range sous le sélecteur
+  const r = boiteEchelles.getBoundingClientRect(), z = document.getElementById("carte").getBoundingClientRect();
+  document.getElementById("encart").style.top = Math.round(r.bottom - z.top + 8) + "px";
 }
 
 // ---------- Calcul et dessin ----------
 // complet = true : on redessine aussi le panneau (curseurs compris) ; sinon seulement le tableau,
 // pour ne pas interrompre un curseur en cours de déplacement.
 function mettreAJour(complet) {
+  if (echelle === "commune" && !couches.commune) {
+    if (!geoCommunes) { attendreCommunes(); return; }
+    construireCommunes();
+  }
   if (!cache[echelle]) cache[echelle] = unites(D, echelle);
   U = cache[echelle];
   res = calculer(D, U, coches, seuilCompte);
-  for (const nom of niveauxDispo()) { const actif = nom === echelle; carte[actif ? "addLayer" : "removeLayer"](couches[nom]); encart[actif ? "addLayer" : "removeLayer"](couches[nom + "Encart"]); }
+  for (const nom of niveauxDispo()) { if (!couches[nom]) continue; const actif = nom === echelle; carte[actif ? "addLayer" : "removeLayer"](couches[nom]); encart[actif ? "addLayer" : "removeLayer"](couches[nom + "Encart"]); }
   if (complet) panneau();
   // l'encart de Paris et de la petite couronne ne sert qu'aux communes, trop petites à l'échelle de la France
-  document.getElementById("encart").style.display = echelle === "commune" ? "" : "none";
+  majEchelles();
+  const avecEncart = echelle === "commune", encartCache = document.getElementById("encart").style.display === "none";
+  document.getElementById("encart").style.display = avecEncart ? "" : "none";
+  if (avecEncart && encartCache && couches.communeEncart.getLayers().length) { encart.invalidateSize(); encart.fitBounds(couches.communeEncart.getBounds(), { padding: [4, 4] }); }
   if (couches.dep) couches.dep.forEach(l => l.bringToFront());
   if (mode === "cumul") {
     document.getElementById("qui").innerHTML = grapheCumul() + tableauQui();
@@ -651,6 +756,16 @@ function liberer() {
 }
 function changerMode(m) { mode = m; document.getElementById("fiche").style.display = "none"; mettreAJour(true); }
 
+// Liste des indicateurs : repliée par défaut derrière une ligne de résumé ; elle reste ouverte
+// d'un réglage à l'autre une fois dépliée.
+let listeOuverte = false;
+function resumeSelection() {
+  const n = [...coches].filter(id => indic(id) && indic(id).cumul).length, d = res ? res.dims.length : 0;
+  if (!n) return `<span class="ligne1"><b>Aucun indicateur coché</b></span><span class="ligne2">Choisissez au moins un indicateur pour calculer le score.</span>`;
+  const defaut = D.indicateurs.filter(ind => ind.cumul && ind.defaut).map(ind => ind.id).sort().join() === [...coches].sort().join();
+  return `<span class="ligne1">Le score réunit <b>${n} indicateur${n > 1 ? "s" : ""}</b> dans <b>${d} dimension${d > 1 ? "s" : ""}</b></span>
+    <span class="ligne2">${defaut ? "Sélection par défaut. À vous de choisir ce qui relève de l'injustice." : "Votre sélection, différente de celle par défaut."}</span>`;
+}
 function cocher(id, oui) { if (oui) coches.add(id); else coches.delete(id); mettreAJour(true); }
 // Choisir ce que montre la carte. Pour une dimension, seuls ses indicateurs restent cochés :
 // ceux qui l'étaient déjà, ou à défaut ses indicateurs principaux (sinon ses supplémentaires).
@@ -774,43 +889,42 @@ function panneau() {
   const casesDe = supp => DIMENSIONS.map(d => {
     const liste = D.indicateurs.filter(ind => ind.dimension === d.id && ind.cumul && !!ind.supplementaire === supp);
     if (!liste.length) return "";
-    const active = liste.some(ind => coches.has(ind.id));
-    return `<div class="dimension ${active ? "active" : ""}"><div class="titre-dim">${d.nom}</div>${liste.map(ind => `
+    const nbCoches = liste.filter(ind => coches.has(ind.id)).length;
+    return `<div class="dimension ${nbCoches ? "active" : ""}"><div class="titre-dim">${d.nom}<span class="compte-dim">${nbCoches} sur ${liste.length}</span></div>${liste.map(ind => `
       <label><input type="checkbox" ${coches.has(ind.id) ? "checked" : ""} onchange="cocher('${ind.id}', this.checked)">${ind.nom}<span class="i" onclick="event.preventDefault(); document.getElementById('a-${ind.id}').hidden ^= 1">ⓘ</span></label>
       <p class="aide" id="a-${ind.id}" hidden>${AIDE[ind.id] || ""} Source : ${ind.source}.</p>`).join("")}</div>`;
   }).join("");
   const cases = casesDe(false), supplementaires = casesDe(true);
   const suppCoche = D.indicateurs.some(ind => ind.supplementaire && coches.has(ind.id));
   const onglets = `<div class="onglets">
-      <button class="principal ${mode === "cumul" ? "actif" : ""}" onclick="changerMode('cumul')">Cumul</button>
-      <button class="principal ${mode === "double" ? "actif" : ""}" onclick="changerMode('double')">Double peine</button></div>
-      ${avance ? `<div class="onglets secondaires"><button class="${mode === "lisa" ? "actif" : ""}" onclick="changerMode('lisa')">Concentrations (LISA)</button>
-      <button class="${mode === "liens" ? "actif" : ""}" onclick="changerMode('liens')">Liens locaux (GWR)</button>
-      <button class="${mode === "facteurs" ? "actif" : ""}" onclick="changerMode('facteurs')">Facteurs</button></div>` : ""}
-    <p class="avance"><label><input type="checkbox" ${avance ? "checked" : ""} onchange="basculerAvance(this.checked)"> Analyses avancées : concentrations, liens locaux, facteurs</label></p>`;
-  const echelles = `<p class="echelle">
-      ${niveauxDispo().map(n => `<label><input type="radio" name="e" ${echelle === n ? "checked" : ""} onchange="echelle = '${n}'; mettreAJour(true)"> ${NIVEAUX[n].titre}</label>`).join("")}
-      ${QUESTION_NIVEAU[echelle] ? `<br><span class="question">${terme(echelle, QUESTION_NIVEAU[echelle])}</span>` : ""}
-    </p>`;
+      <button class="${mode === "cumul" ? "actif" : ""}" onclick="changerMode('cumul')"><b>Cumul</b><small>désavantages additionnés</small></button>
+      <button class="${mode === "double" ? "actif" : ""}" onclick="changerMode('double')"><b>Double peine</b><small>défavorisés et exposés</small></button></div>
+    <p class="avance"><label><input type="checkbox" ${avance ? "checked" : ""} onchange="basculerAvance(this.checked)"> Analyses avancées</label></p>
+      ${avance ? `<div class="avancees"><button class="${mode === "lisa" ? "actif" : ""}" onclick="changerMode('lisa')"><b>Concentrations</b><small>LISA</small></button>
+      <button class="${mode === "liens" ? "actif" : ""}" onclick="changerMode('liens')"><b>Liens locaux</b><small>GWR</small></button>
+      <button class="${mode === "facteurs" ? "actif" : ""}" onclick="changerMode('facteurs')"><b>Facteurs</b><small>Shapley</small></button></div>` : ""}`;
+  const echelles = "";   // le choix de l'échelle est sur la carte (encart en haut à droite)
   if (mode === "liens") { document.getElementById("panneau").innerHTML = onglets + echelles + panneauLiens(); afficherResultats(); return; }
   if (mode === "lisa") { document.getElementById("panneau").innerHTML = onglets + echelles + panneauLisa(); afficherResultatsLisa(); return; }
   if (mode === "facteurs") { document.getElementById("panneau").innerHTML = onglets + echelles + panneauFacteurs(); afficherResultatsFact(); return; }
   if (mode === "double") { document.getElementById("panneau").innerHTML = onglets + echelles + panneauDouble(); afficherResultatsDouble(); return; }
   const seuils = [0.1, 0.2, 0.25, 0.33].map(x => `<option value="${x}" ${Math.abs(x - seuilCompte) < 1e-9 ? "selected" : ""}>${nb(100 * x)} %</option>`).join("");
   document.getElementById("panneau").innerHTML = `${onglets}
+    ${echelles}
     <h2>Ce que montre la carte</h2>
     <select onchange="choisirVue(this.value)">${options}</select>
     ${vue.startsWith("d:") ? (() => { const dim = vue.slice(2), l = D.indicateurs.filter(ind => ind.dimension === dim && coches.has(ind.id)).map(ind => le(ind.id));
-      return `<p class="petit">${l.length ? `La dimension « ${minus(DIMENSIONS.find(d => d.id === dim).nom)} » repose ici sur ${l.length > 1 ? l.slice(0, -1).join(", ") + " et " + l.at(-1) : l[0]}. Pour la modifier, cochez ou décochez ses indicateurs plus bas.` : "Aucun indicateur de cette dimension n'est coché. Cochez-en au moins un plus bas."}</p>`; })() : ""}
+      return `<p class="petit">${l.length ? `La dimension « ${minus(DIMENSIONS.find(d => d.id === dim).nom)} » repose ici sur ${l.length > 1 ? l.slice(0, -1).join(", ") + " et " + l.at(-1) : l[0]}. Pour la modifier, dépliez la liste des indicateurs plus haut (« Choisir »).` : "Aucun indicateur de cette dimension n'est coché. Cochez-en au moins un dans la liste plus haut (« Choisir »)."}</p>`; })() : ""}
     ${vue === "compte" ? `<p class="petit">Une dimension compte quand le territoire fait partie des <select style="width:auto" onchange="seuilCompte = +this.value; mettreAJour(true)">${seuils}</select> de la population la plus désavantagée pour elle.</p>` : ""}
-    ${echelles}
-    <h2>Ce qui entre dans le cumul</h2>
-    <p class="petit">Cochez les indicateurs qui vous paraissent relever de l'injustice. Chaque ${terme("dimension", "dimension")} pèse autant dans le cumul, quel que soit son nombre d'indicateurs. Le ⓘ explique ce que mesure chacun d'eux.</p>
-    <div id="alerte"></div>
-    <div class="commandes"><button onclick="toutCocher(true)">Tout cocher</button><button onclick="toutCocher(false)">Tout décocher</button><button id="revenir" onclick="coches = new Set(D.indicateurs.filter(ind => ind.cumul && ind.defaut).map(ind => ind.id)); mettreAJour(true)">Revenir à la sélection proposée</button></div>
-    ${cases}
-    ${supplementaires ? `<details class="supp" ${suppCoche ? "open" : ""}><summary>Indicateurs supplémentaires</summary>
-      <p class="petit">Plus fragiles ou en partie redondants avec les autres, ils restent disponibles pour qui veut les ajouter.</p>${supplementaires}</details>` : ""}
+    <details class="choix" ${listeOuverte ? "open" : ""} ontoggle="listeOuverte = this.open; this.querySelector('.modifier').textContent = this.open ? 'Replier' : 'Choisir'">
+      <summary><span class="resume">${resumeSelection()}</span><span class="modifier">${listeOuverte ? "Replier" : "Choisir"}</span></summary>
+      <div id="alerte"></div>
+      <p class="petit">Cochez les indicateurs qui vous paraissent relever de l'injustice. Chaque ${terme("dimension", "dimension")} pèse autant dans le cumul, quel que soit son nombre d'indicateurs. Le ⓘ explique ce que mesure chacun d'eux.</p>
+      <div class="commandes"><button onclick="toutCocher(true)">Tout cocher</button><button onclick="toutCocher(false)">Tout décocher</button><button id="revenir" onclick="coches = new Set(D.indicateurs.filter(ind => ind.cumul && ind.defaut).map(ind => ind.id)); mettreAJour(true)">Revenir à la sélection proposée</button></div>
+      ${cases}
+      ${supplementaires ? `<details class="supp" ${suppCoche ? "open" : ""}><summary>Indicateurs supplémentaires</summary>
+        <p class="petit">Plus fragiles ou en partie redondants avec les autres, ils restent disponibles pour qui veut les ajouter.</p>${supplementaires}</details>` : ""}
+    </details>
     <h2>Ce que dit la carte</h2>
     <div id="lecture"></div>
     <h2 id="titre-villes"></h2>
@@ -903,13 +1017,12 @@ function interpretationCumul() {
         ? `Les territoires les plus modestes et les plus aisés ont à peu près le même ${terme("rang", "rang")} moyen${pour}, ${gras(m)} et ${gras(a)} sur 100 (100 étant le plus désavantagé).`
         : `Les territoires les plus modestes sont au ${terme("rang", "rang")} ${gras(m)} sur 100 en moyenne${pour}, les plus aisés au rang ${gras(a)} (100 étant le plus désavantagé).`);
       // le score contient le niveau de vie : une partie de l'écart est mécanique
-      if (cumul && res.dims.some(d => d.id === "niveau_vie") && t.modestes - t.aises >= 0.05) notes.push(`L'écart entre modestes et aisés est en partie mécanique, puisque le niveau de vie entre dans le ${terme("score", "score")}.`);
+      if (cumul && res.dims.some(d => d.id === "niveau_vie") && t.modestes - t.aises >= 0.05) notes.push(`L'écart entre modestes et aisés est en partie mécanique, le niveau de vie entrant dans le ${terme("score", "score")}.`);
     }
   }
   // 4. grands traits de la carte, d'après le rang moyen
   puces.push(phraseTraits(serie, cumul ? "Les désavantages se concentrent surtout {ou}" : `Les situations les plus défavorables pour ${sujet} se concentrent surtout {ou}`,
     x => "rang " + gras(nb(100 * x)), " en moyenne", false));
-  notes.push("Les rangs comparent les territoires entre eux. Ils ne disent pas si un seuil sanitaire ou social est dépassé.");
   return enPuces(puces, notes);
 }
 
@@ -1408,7 +1521,7 @@ function sansRegionsDominees(liste) {
 function noteRegionsDominees() {
   const dom = regionsDominees(), k = Object.keys(dom);
   if (!k.length) return "";
-  return k.map(r => `À cette échelle, un seul territoire, ${U.nom[dom[r].i]}, réunit ${nb(100 * dom[r].part)} % des habitants ${deRegion(r)}. La région bascule donc ${dom[r].part > 0.75 ? "presque entière" : "en grande partie"} d'une classe à l'autre et n'est pas comparée aux autres ici. Mieux vaut la lire à l'échelle des communes.`).join(" ");
+  return k.map(r => `À cette échelle, ${U.nom[dom[r].i]} réunit ${nb(100 * dom[r].part)} % des habitants ${deRegion(r)}, qui n'est donc pas comparée aux autres régions.`).join(" ");
 }
 function regionsContrastees(liste, ref) {
   liste = sansRegionsDominees(liste);
@@ -1810,8 +1923,8 @@ function montrerLisa(i) {
 function cartoucheLisa() {
   const l = lisaReg, titre = l.y ? `${nomVar(l.x)} et ${minus(nomVar(l.y))} autour` : nomVar(l.x);
   document.getElementById("cartouche").innerHTML = `<b>${titre} : concentrations et îlots</b><br>
-    ${niveau()}. I de Moran local (${l.mesure === "rangs" ? "rangs" : "valeurs brutes"})<br>Voisinage : ${texteVoisinage()} ; ${l.permutations} permutations, seuil ${nb(100 * l.alpha)} %${l.correction === "fdr" ? " (FDR)" : ""}<br>
-    ${mentionAdonis()}Données du ${dateFr(D.date)}<br>${AUTEUR}<br>${location.host + location.pathname}`;
+    ${niveau()}<span class="detail">. I de Moran local (${l.mesure === "rangs" ? "rangs" : "valeurs brutes"})<br>Voisinage : ${texteVoisinage()} ; ${l.permutations} permutations, seuil ${nb(100 * l.alpha)} %${l.correction === "fdr" ? " (FDR)" : ""}</span><br>
+    ${mentionAdonis()}Données du ${dateFr(D.date)}<br>${AUTEUR}<span class="detail"><br>${location.host + location.pathname}</span>`;
 }
 function legendeLisa(L_) {
   const lib = libellesLisa();
@@ -1903,7 +2016,7 @@ function interpretationDouble(T) {
   // 4. grands traits
   if (double > 0) puces.push(phraseTraits(Array.from(c, k => k < 0 ? NaN : k === 3 ? 1 : 0), "La double peine se concentre surtout {ou}", x => gras(nb(100 * x) + " %"), " des habitants", false));
   if (double > 0) notes.push(noteRegionsDominees());
-  notes.push("Les rangs comparent les territoires entre eux. Faire partie des plus exposés ne veut pas dire dépasser un seuil sanitaire.");
+  notes.push("Être parmi les plus exposés ne veut pas dire dépasser un seuil sanitaire.");
   return enPuces(puces, notes);
 }
 const libellesDouble = () => ["Ni l'un ni l'autre", `Exposé seulement (${minus(nomVar(dp.e))})`, `Défavorisé seulement (${minus(nomVar(dp.s))})`, "Défavorisé et exposé"];
@@ -2100,8 +2213,8 @@ function montrerDouble(i) {
 }
 function cartoucheDouble() {
   document.getElementById("cartouche").innerHTML = `<b>${nomVar(dp.s)} et ${minus(nomVar(dp.e))} : les territoires en double peine</b><br>
-    ${niveau()}. Un territoire est défavorable pour un indicateur s'il fait partie ${nomSeuil()}<br>
-    ${mentionAdonis()}Données du ${dateFr(D.date)}<br>${AUTEUR}<br>${location.host + location.pathname}`;
+    ${niveau()}<span class="detail">. Un territoire est défavorable pour un indicateur s'il fait partie ${nomSeuil()}</span><br>
+    ${mentionAdonis()}Données du ${dateFr(D.date)}<br>${AUTEUR}<span class="detail"><br>${location.host + location.pathname}</span>`;
 }
 function legendeDouble(L_) {
   const T = tableauDouble(), L = libellesDouble();
@@ -2342,8 +2455,8 @@ function texteCarteFact() {
 function cartoucheFacteurs() {
   const n = FL ? FL.ids.length : Math.min(fact.x.length, FACTEURS.MAX_LOCAL);
   document.getElementById("cartouche").innerHTML = `<b>Les facteurs les plus liés ${a_(fact.y)}</b><br>
-    ${niveau()}. ${texteCarteFact()}<br>Régression des rangs sur ${n} facteurs, décomposition de Shapley ; ${nb(fact.k[echelle])} voisins, noyau ${GWR.NOYAUX[fact.noyau].nom}${fact.pop ? ", pondéré par la population" : ""}<br>
-    ${mentionAdonis()}Données du ${dateFr(D.date)}<br>${AUTEUR}<br>${location.host + location.pathname}`;
+    ${niveau()}<span class="detail">. ${texteCarteFact()}<br>Régression des rangs sur ${n} facteurs, décomposition de Shapley ; ${nb(fact.k[echelle])} voisins, noyau ${GWR.NOYAUX[fact.noyau].nom}${fact.pop ? ", pondéré par la population" : ""}</span><br>
+    ${mentionAdonis()}Données du ${dateFr(D.date)}<br>${AUTEUR}<span class="detail"><br>${location.host + location.pathname}</span>`;
 }
 function legendeFacteurs(L_) {
   if (!FL || FL.cle !== cleFL()) { L_.innerHTML = `<b>Facteurs</b><div class="petit">Calcul en attente…</div>`; return; }
@@ -2435,8 +2548,8 @@ function cartouche() {
   if (mode === "liens") {
     const l = liens, bande = l.adaptatif ? `largeur adaptative de ${nb(l.k[echelle])} voisins` : `largeur fixe de ${nb(l.h, l.h < 10 ? 1 : 0)} km`;
     document.getElementById("cartouche").innerHTML = `<b>${nomVar(l.y)} et ${minus(nomVar(l.x))} : ${minus(STATS[l.stat])}</b><br>
-      ${niveau()}. ${nomVar(l.y)} en fonction ${de(l.x)} (${l.mesure === "rangs" ? "rangs" : "valeurs brutes"})<br>
-      Noyau ${GWR.NOYAUX[l.noyau].nom}, ${bande}${l.pop ? ", pondéré par la population" : ""}<br>${mentionAdonis()}Données du ${dateFr(D.date)}<br>${AUTEUR}<br>${location.host + location.pathname}`;
+      ${niveau()}<span class="detail">. ${nomVar(l.y)} en fonction ${de(l.x)} (${l.mesure === "rangs" ? "rangs" : "valeurs brutes"})<br>
+      Noyau ${GWR.NOYAUX[l.noyau].nom}, ${bande}${l.pop ? ", pondéré par la population" : ""}</span><br>${mentionAdonis()}Données du ${dateFr(D.date)}<br>${AUTEUR}<span class="detail"><br>${location.host + location.pathname}</span>`;
     return;
   }
   if (mode === "lisa") return cartoucheLisa();
@@ -2445,7 +2558,7 @@ function cartouche() {
   const titre = vue === "score" ? "Cumul des désavantages" : vue === "compte" ? "Nombre de dimensions défavorables" : vue.startsWith("d:") ? DIMENSIONS.find(d => "d:" + d.id === vue).nom : indic(vue).nom;
   const contenu = res.dims.map(d => `${d.nom.toLowerCase()} (${res.actifs.filter(ind => ind.dimension === d.id).map(ind => minus(ind.nom)).join(", ")})`).join(" ; ");
   document.getElementById("cartouche").innerHTML = `<b>${titre}${vue === "score" || vue === "compte" ? " en France métropolitaine" : ""}</b><br>
-    ${niveau()}${vue === "score" || vue === "compte" ? ". Moyenne des rangs de population, chaque dimension pesant autant<br>Dimensions : " + (contenu || "aucune") : ""}<br>${vue === "compte" ? `Seuil : les ${nb(100 * res.seuil)} % les plus désavantagés<br>` : ""}${mentionAdonis()}Données du ${dateFr(D.date)}<br>${AUTEUR}<br>${location.host + location.pathname}`;
+    ${niveau()}${vue === "score" || vue === "compte" ? '<span class="detail">. Moyenne des rangs de population, chaque dimension pesant autant<br>Dimensions : ' + (contenu || "aucune") + "</span>" : ""}<br>${vue === "compte" ? `Seuil : les ${nb(100 * res.seuil)} % les plus désavantagés<br>` : ""}${mentionAdonis()}Données du ${dateFr(D.date)}<br>${AUTEUR}<span class="detail"><br>${location.host + location.pathname}</span>`;
 }
 
 // ---------- Méthode et sources ----------

@@ -1,3 +1,11 @@
+// Le cartouche de l'écran cache ses détails (méthode, dimensions, adresse) ; les exports le lisent en entier
+function texteCartouche() {
+  const c = document.getElementById("cartouche");
+  c.classList.add("complet");
+  const t = c.innerText;
+  c.classList.remove("complet");
+  return t.split("\n").map(x => x.trim()).filter(Boolean);
+}
 // ------------------------------------------------------------------
 // Export de la carte affichée en image (PNG) ou en PDF (A4 paysage).
 // La carte est redessinée proprement, sans le fond de carte (droits et qualité
@@ -91,7 +99,7 @@ async function exporterCarte(format) {
   const ctx = cv.getContext("2d");
   ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
   // titre et précisions, repris du cartouche
-  const lignes = document.getElementById("cartouche").innerText.split("\n").map(t => t.trim()).filter(Boolean);
+  const lignes = texteCartouche();
   const pied = lignes.slice(-3), details = lignes.slice(1, -3);
   ctx.fillStyle = "#222"; ctx.font = `600 62px Georgia, serif`; ctx.fillText(lignes[0] || "", marge, marge + 52);
   ctx.font = `34px ${police}`; ctx.fillStyle = "#555";
@@ -271,7 +279,7 @@ function exporterFiche() {
     y = ecrire(ctx, t, x, y + 26, W - m - x, 20) - 18;
   }
   // source : titre de la carte, date des données, auteur, adresse
-  const cart = document.getElementById("cartouche").innerText.split("\n").map(t => t.trim()).filter(Boolean);
+  const cart = texteCartouche();
   y += 30; ctx.strokeStyle = "#ddd"; ctx.beginPath(); ctx.moveTo(m, y); ctx.lineTo(W - m, y); ctx.stroke();
   ctx.font = `14px ${police}`; ctx.fillStyle = "#666";
   y += 22;
