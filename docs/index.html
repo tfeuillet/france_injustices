@@ -44,6 +44,24 @@
   #fiche .visage { float: right; margin: -2px 0 2px 6px; cursor: help; }
   #fiche .jauge { float: right; position: relative; width: 72px; height: 9px; margin: 4px 2px 2px 12px; border-radius: 5px; cursor: help; }
   #fiche .jauge i { position: absolute; top: -4px; width: 4px; height: 17px; background: #222; border: 1px solid #fff; border-radius: 2px; transform: translateX(-50%); }
+  .terme { text-decoration: underline dotted; text-decoration-color: var(--accent); text-underline-offset: 3px; cursor: help; }
+  .terme:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  #bulle { position: fixed; z-index: 3200; max-width: min(320px, calc(100vw - 16px)); background: #fff; border: 1px solid #ccc; border-radius: 6px; box-shadow: 0 6px 20px rgba(0,0,0,.2); padding: 9px 26px 9px 11px; font-size: 13px; line-height: 1.42; }
+  #bulle p { margin: 4px 0 6px; }
+  #bulle .fermer { position: absolute; top: 2px; right: 5px; border: 0; background: none; font-size: 17px; cursor: pointer; color: #666; }
+  .echelle .question { font-size: 12px; color: var(--gris); }
+ background: #222; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0,0,0,.4); }
+  .cherche { position: relative; }
+  .cherche input { font: inherit; font-size: 13.5px; width: 220px; padding: 5px 9px; border: 1px solid #bbb; border-radius: 4px; }
+  .cherche input:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
+  #propositions { position: absolute; top: calc(100% + 2px); left: 0; right: 0; min-width: 260px; margin: 0; padding: 3px 0; list-style: none; background: #fff; border: 1px solid #ccc; border-radius: 4px; box-shadow: 0 4px 14px rgba(0,0,0,.18); z-index: 3100; }
+  #propositions li { padding: 5px 10px; cursor: pointer; font-size: 13.5px; }
+  #propositions li span { color: var(--gris); font-size: 12px; }
+  #propositions li.actif, #propositions li:hover { background: #f1e9e4; }
+  ul.cles { margin: 4px 0 6px; padding-left: 18px; font-size: 13.5px; line-height: 1.45; }
+  ul.cles li { margin: 0 0 5px; }
+  ul.cles b { color: var(--accent); }
+  p.precautions { font-size: 12px; line-height: 1.4; color: var(--gris); margin: 6px 0 0; }
   #contact { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 2500; display: flex; align-items: center; justify-content: center; }
   #contact[hidden] { display: none; }
   #contact .boite { position: relative; background: #fff; border-radius: 6px; padding: 16px 18px; width: min(460px, 92vw); box-shadow: 0 6px 24px rgba(0,0,0,.25); }
@@ -136,6 +154,8 @@
     header { padding: 6px 10px; gap: 6px 8px; }
     header h1 { font-size: 18px; flex-basis: 100%; }
     header .export { display: none; }
+    .cherche { order: 5; flex-basis: 100%; }
+    .cherche input { width: 100%; }
     header button, header a.bouton { padding: 3px 8px; font-size: 13px; }
     main { flex-direction: column; height: auto; }
     #zone { height: 62vh; flex: none; }
@@ -156,6 +176,7 @@
 <body>
 <header>
   <h1><a href="./" title="Revenir à la carte de départ, avec la sélection par défaut">Les injustices territoriales en France</a></h1>
+  <div class="cherche"><input id="cherche" type="search" placeholder="Chercher une commune" autocomplete="off" spellcheck="false" aria-label="Chercher une commune"><ul id="propositions" hidden></ul></div>
   <span class="export">Exporter la carte : <button onclick="exporterCarte('png')">PNG</button> <button onclick="exporterCarte('pdf')">PDF</button></span>
   <button id="b-methode" onclick="basculerMethode()">Méthode et sources</button>
   <button id="b-contact" onclick="ouvrirContact()">Proposer une amélioration</button>
@@ -172,6 +193,7 @@
   <div class="seulement-mobile vers-panneau">Réglages, classement des villes et explications ci-dessous ↓</div>
   <aside id="panneau"></aside>
 </main>
+<div id="bulle" hidden></div>
 <div id="contact" hidden onclick="if (event.target === this) fermerContact()">
   <div class="boite">
     <button class="fermer" title="Fermer" onclick="fermerContact()">×</button>
@@ -235,6 +257,63 @@ const couleur = r => Number.isNaN(r) ? MANQUE : COULEURS[Math.min(9, Math.floor(
 // Couleur d'un indicateur pour un territoire : celle de son palier pour les indicateurs à paliers, sinon celle de son rang
 const couleurInd = (id, i) => PALIERS[id] ? (Number.isNaN(U.valeurs[id][i]) ? MANQUE : PALIERS_COULEURS[id][palier(id, U.valeurs[id][i])]) : couleur(res.rangs[id][i]);
 const valeurTexte = (ind, v) => Number.isNaN(v) ? "non renseigné" : nb(v, ind.decimales) + (/^(%|€|µ|mg)/.test(ind.unite) ? " " + ind.unite.split(/[ ,]/)[0] : "");
+
+// ---------- Glossaire ----------
+// Termes de la vue par défaut, définis en deux ou trois phrases dans une bulle qui s'ouvre au clic
+// (le survol n'existe pas sur téléphone), avec un renvoi au paragraphe de la méthode.
+const GLOSSAIRE = {
+  rang: { titre: "Rang de population", section: "1. Rendre",
+    texte: "Il situe un territoire de 0 à 100 en tenant compte des habitants. Un rang de 80 veut dire que 80 % de la population vit dans des territoires mieux placés, et 20 % dans des territoires moins bien placés. Les rangs comparent les territoires entre eux, sans dire si un seuil sanitaire ou social est dépassé." },
+  dimension: { titre: "Dimension", section: "2. Regrouper",
+    texte: "Un grand domaine de l'injustice, comme l'accès aux services ou la santé. Chaque dimension réunit un ou plusieurs indicateurs, et toutes pèsent autant dans le cumul, quel que soit leur nombre d'indicateurs." },
+  score: { titre: "Cumul des désavantages", section: "2. Regrouper",
+    texte: "Le score de chaque dimension est la moyenne des rangs de ses indicateurs cochés. Le cumul est la moyenne de ces scores, ramenée à son tour à un rang, de 0 pour le mieux placé à 100 pour le plus désavantagé." },
+  compte: { titre: "Dimensions défavorables", section: "3. Compter",
+    texte: "Nombre de dimensions où le territoire fait partie des 20 % de la population la plus désavantagée (le seuil peut être changé). Une moyenne peut masquer un cumul, et ce compte le fait ressortir." },
+  bv: { titre: "Bassin de vie", section: "5. Quatre",
+    texte: "Le plus petit territoire où les habitants ont accès aux équipements et services les plus courants, selon la définition de l'Insee. La France métropolitaine en compte environ 1 700." },
+  ze: { titre: "Zone d'emploi", section: "5. Quatre",
+    texte: "Un ensemble de communes où la plupart des actifs résident et travaillent, selon la définition de l'Insee. La France métropolitaine en compte un peu moins de 300." },
+  epci: { titre: "Intercommunalité", section: "5. Quatre",
+    texte: "Un groupement de communes qui exercent ensemble certaines compétences, de la communauté de communes à la métropole. La France métropolitaine en compte environ 1 230." },
+  double: { titre: "Double peine", section: "10. La double",
+    texte: "Situation des territoires à la fois défavorisés sur le plan social et exposés à un autre désavantage, le plus souvent environnemental. Quand les plus modestes sont aussi les plus exposés, on parle d'injustice environnementale." }
+};
+const QUESTION_NIVEAU = { bv: "Qu'est-ce qu'un bassin de vie ?", epci: "Qu'est-ce qu'une intercommunalité ?", ze: "Qu'est-ce qu'une zone d'emploi ?" };
+const terme = (cle, texte) => `<span class="terme" data-g="${cle}" tabindex="0" role="button">${texte}</span>`;
+function montrerTerme(el) {
+  const g = GLOSSAIRE[el.dataset.g], b = document.getElementById("bulle");
+  if (!g) return;
+  if (!b.hidden && b.ancre === el) { fermerTerme(); return; }
+  b.innerHTML = `<button class="fermer" title="Fermer" onclick="fermerTerme()">×</button><b>${g.titre}</b><p>${g.texte}</p>`
+    + (g.section ? `<span class="lien" onclick="lireMethode('${g.section}')">En savoir plus dans la méthode</span>` : "");
+  b.ancre = el; b.hidden = false;
+  // sous le terme, ou au-dessus s'il n'y a pas la place, sans sortir de l'écran
+  const r = el.getBoundingClientRect(), w = b.offsetWidth, h = b.offsetHeight;
+  let y = r.bottom + 6;
+  if (y + h > window.innerHeight - 8) y = Math.max(8, r.top - h - 6);
+  b.style.left = Math.min(Math.max(8, r.left), window.innerWidth - w - 8) + "px";
+  b.style.top = y + "px";
+}
+function fermerTerme() { const b = document.getElementById("bulle"); if (b) { b.hidden = true; b.ancre = null; } }
+function lireMethode(debut) {
+  fermerTerme();
+  if (document.getElementById("explications").style.display !== "block") basculerMethode();
+  const t = [...document.querySelectorAll("#explications h2, #explications h3")].find(h => h.textContent.startsWith(debut));
+  if (t) t.scrollIntoView({ block: "start" });
+}
+// en phase de capture : un terme placé dans une étiquette ne coche pas la case
+document.addEventListener("click", e => {
+  const t = e.target.closest && e.target.closest(".terme");
+  if (t) { e.preventDefault(); e.stopPropagation(); montrerTerme(t); return; }
+  if (!(e.target.closest && e.target.closest("#bulle"))) fermerTerme();
+}, true);
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") fermerTerme();
+  if (e.key === "Enter" && e.target.classList && e.target.classList.contains("terme")) montrerTerme(e.target);
+});
+// la bulle est placée par rapport à l'écran : elle se ferme quand la page ou le panneau défile
+document.addEventListener("scroll", e => { if (!(e.target.closest && e.target.closest("#bulle"))) fermerTerme(); }, true);
 
 // ---------- Proposer une amélioration ----------
 function ouvrirContact() {
@@ -407,6 +486,7 @@ function demarrer() {
   L.DomEvent.disableClickPropagation(document.getElementById("fiche"));
   L.DomEvent.disableScrollPropagation(document.getElementById("fiche"));
   document.getElementById("chargement").style.display = "none";
+  brancherRecherche();
   mettreAJour(true);
 }
 
@@ -425,7 +505,7 @@ function mettreAJour(complet) {
   if (mode === "cumul") {
     document.getElementById("qui").innerHTML = grapheCumul() + tableauQui();
     afficherVilles();
-    document.getElementById("lecture").textContent = interpretationCumul();
+    document.getElementById("lecture").innerHTML = interpretationCumul();
     document.getElementById("alerte").innerHTML = coches.size ? alerteRedondance()
       : `<div class="alerte">Aucun indicateur n'est coché, le score ne peut pas être calculé. Cochez celui ou ceux que vous voulez cumuler.</div>`;
     const defaut = D.indicateurs.filter(ind => ind.cumul && ind.defaut).map(ind => ind.id).sort().join();
@@ -458,8 +538,77 @@ function montrerEpingle() {
   f.insertAdjacentHTML("afterbegin", `<button class="fermer" title="Fermer la fiche" onclick="liberer()">×</button>`);
   f.insertAdjacentHTML("beforeend", `<div class="exporter-fiche"><span class="lien" onclick="exporterFiche()">Exporter la fiche (PNG)</span></div>`);
   f.classList.add("epinglee");
+  // fiche ouverte par la recherche, à une échelle plus large que la commune : on rappelle la commune cherchée
+  if (recherche && recherche.echelle === echelle && echelle !== "commune" && U.membre && U.membre[recherche.ic] === epingle.i)
+    f.querySelector(".fermer").insertAdjacentHTML("afterend", `<div class="petit" style="margin:0 18px 4px 0;color:var(--accent)">${D.communes.nom[recherche.ic]} fait partie ${N().f ? "de cette" : "de ce"} ${N().un}.</div>`);
+}
+// ---------- Chercher une commune ----------
+// Les noms sont comparés sans accents, sans tirets ni apostrophes, et « st » vaut « saint ».
+// On propose d'abord les noms identiques au texte tapé, puis les communes dont le nom commence par le texte tapé (article initial ignoré),
+// puis celles où un autre mot du nom commence ainsi, les plus peuplées en tête.
+let recherche = null, repere = null, CLES = null;
+const cleNom = t => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[-'’.]/g, " ")
+  .replace(/\bste\b/g, "sainte").replace(/\bst\b/g, "saint").replace(/\s+/g, " ").trim();
+function chercherCommunes(texte) {
+  const q = cleNom(texte);
+  if (q.length < 2) return [];
+  if (!CLES) CLES = D.communes.nom.map(n => { const k = cleNom(n); return [k, k.replace(/^(le|la|les|l) /, "")]; });
+  const exact = [], debut = [], ailleurs = [];
+  CLES.forEach(([k, k2], i) => {
+    if (k === q || k2 === q) exact.push(i);
+    else if (k.startsWith(q) || k2.startsWith(q)) debut.push(i);
+    else if (k.includes(" " + q)) ailleurs.push(i);
+  });
+  const parPop = (a, b) => (D.communes.pop[b] || 0) - (D.communes.pop[a] || 0);
+  return [...exact.sort(parPop), ...debut.sort(parPop), ...ailleurs.sort(parPop)].slice(0, 8);
+}
+function brancherRecherche() {
+  const champ = document.getElementById("cherche"), liste = document.getElementById("propositions");
+  let props = [], actif = 0;
+  const montrerListe = () => {
+    liste.innerHTML = props.length ? props.map((i, k) => `<li data-k="${k}" class="${k === actif ? "actif" : ""}">${D.communes.nom[i]} <span>(${D.communes.dep[i]})</span></li>`).join("")
+      : `<li style="cursor:default;color:var(--gris)">Aucune commune ne correspond</li>`;
+    liste.hidden = false;
+  };
+  const fermerListe = () => { liste.hidden = true; };
+  champ.addEventListener("input", () => {
+    props = chercherCommunes(champ.value); actif = 0;
+    if (cleNom(champ.value).length < 2) fermerListe(); else montrerListe();
+  });
+  champ.addEventListener("keydown", e => {
+    if (liste.hidden || !props.length) return;
+    if (e.key === "ArrowDown") { actif = (actif + 1) % props.length; montrerListe(); e.preventDefault(); }
+    else if (e.key === "ArrowUp") { actif = (actif - 1 + props.length) % props.length; montrerListe(); e.preventDefault(); }
+    else if (e.key === "Enter") { allerCommune(props[actif]); e.preventDefault(); }
+    else if (e.key === "Escape") { fermerListe(); e.stopPropagation(); }
+  });
+  // mousedown plutôt que click : le choix est pris avant que le champ ne perde le focus
+  liste.addEventListener("mousedown", e => { const li = e.target.closest("li[data-k]"); if (li) { allerCommune(props[+li.dataset.k]); e.preventDefault(); } });
+  champ.addEventListener("blur", () => setTimeout(fermerListe, 150));
+  champ.addEventListener("focus", () => { if (props.length) montrerListe(); });
+  function allerCommune(ic) {
+    if (ic === undefined) return;
+    champ.value = D.communes.nom[ic]; fermerListe(); champ.blur();
+    // la méthode, si elle est ouverte, cache la carte
+    if (document.getElementById("explications").style.display === "block") basculerMethode();
+    const k = echelle === "commune" ? ic : U.membre ? U.membre[ic] : -1, l = k >= 0 ? calqueDe(k) : null;
+    liberer();
+    const ll = [D.communes.lat[ic], D.communes.lon[ic]];
+    if (Number.isFinite(ll[0]) && Number.isFinite(ll[1]))
+      // pastille HTML : elle reste au-dessus des territoires, dessinés sur un canvas
+      repere = L.marker(ll, { interactive: false, keyboard: false, icon: L.divIcon({ className: "repere", iconSize: [14, 14], iconAnchor: [7, 7] }) }).addTo(carte);
+    if (!l) { if (repere) carte.flyTo(ll, 11, { duration: 0.8 }); return; }
+    recherche = { ic, echelle };
+    epingle = { i: k, layer: l, echelle }; montrerEpingle();
+    // la fiche couvre une partie de la carte (à gauche sur ordinateur, en bas sur téléphone) : on cadre à côté
+    const f = document.getElementById("fiche"), etroit = window.innerWidth <= 800;
+    carte.flyToBounds(l.getBounds(), { maxZoom: echelle === "commune" ? 12 : 10, duration: 0.8,
+      paddingTopLeft: etroit ? [20, 20] : [f.offsetLeft + f.offsetWidth + 30, 30], paddingBottomRight: etroit ? [20, f.offsetHeight + 30] : [30, 30] });
+  }
 }
 function liberer() {
+  if (repere) { repere.remove(); repere = null; }
+  recherche = null;
   if (!epingle) return;
   const { layer } = epingle; epingle = null;
   for (const nom in couches) if (couches[nom].hasLayer && couches[nom].hasLayer(layer)) layer.setStyle({ weight: couches[nom].trait, color: CONTOUR });
@@ -607,6 +756,7 @@ function panneau() {
     <p class="avance"><label><input type="checkbox" ${avance ? "checked" : ""} onchange="basculerAvance(this.checked)"> Analyses avancées : concentrations, liens locaux, facteurs</label></p>`;
   const echelles = `<p class="echelle">
       ${niveauxDispo().map(n => `<label><input type="radio" name="e" ${echelle === n ? "checked" : ""} onchange="echelle = '${n}'; mettreAJour(true)"> ${NIVEAUX[n].titre}</label>`).join("")}
+      ${QUESTION_NIVEAU[echelle] ? `<br><span class="question">${terme(echelle, QUESTION_NIVEAU[echelle])}</span>` : ""}
     </p>`;
   if (mode === "liens") { document.getElementById("panneau").innerHTML = onglets + echelles + panneauLiens(); afficherResultats(); return; }
   if (mode === "lisa") { document.getElementById("panneau").innerHTML = onglets + echelles + panneauLisa(); afficherResultatsLisa(); return; }
@@ -621,14 +771,14 @@ function panneau() {
     ${vue === "compte" ? `<p class="petit">Une dimension compte quand le territoire fait partie des <select style="width:auto" onchange="seuilCompte = +this.value; mettreAJour(true)">${seuils}</select> de la population la plus désavantagée pour elle.</p>` : ""}
     ${echelles}
     <h2>Ce qui entre dans le cumul</h2>
-    <p class="petit">Cochez les indicateurs qui vous paraissent relever de l'injustice. Chaque dimension pèse autant dans le cumul, quel que soit son nombre d'indicateurs. Le ⓘ explique ce que mesure chacun d'eux.</p>
+    <p class="petit">Cochez les indicateurs qui vous paraissent relever de l'injustice. Chaque ${terme("dimension", "dimension")} pèse autant dans le cumul, quel que soit son nombre d'indicateurs. Le ⓘ explique ce que mesure chacun d'eux.</p>
     <div id="alerte"></div>
     <div class="commandes"><button onclick="toutCocher(true)">Tout cocher</button><button onclick="toutCocher(false)">Tout décocher</button><button id="revenir" onclick="coches = new Set(D.indicateurs.filter(ind => ind.cumul && ind.defaut).map(ind => ind.id)); mettreAJour(true)">Revenir à la sélection proposée</button></div>
     ${cases}
     ${supplementaires ? `<details class="supp" ${suppCoche ? "open" : ""}><summary>Indicateurs supplémentaires</summary>
       <p class="petit">Plus fragiles ou en partie redondants avec les autres, ils restent disponibles pour qui veut les ajouter.</p>${supplementaires}</details>` : ""}
     <h2>Ce que dit la carte</h2>
-    <p id="lecture" style="font-size:13.5px;line-height:1.45"></p>
+    <div id="lecture"></div>
     <h2 id="titre-villes"></h2>
     <div id="villes"></div>
     <h2>Qui supporte quoi ?</h2>
@@ -679,52 +829,54 @@ function partsRegions(serie, seuil) {
   }
   return { ensemble: T ? S / T : NaN, regions: Object.keys(tot).map(k => [k, (dans[k] || 0) / tot[k]]).sort((a, b) => b[1] - a[1]) };
 }
+// « Ce que dit la carte » : les chiffres clés en puces, puis les précautions en dessous, en petit
+const gras = x => `<b>${x}</b>`;
+function enPuces(puces, notes) {
+  const p = puces.filter(Boolean), n = notes.filter(Boolean);
+  return (p.length ? `<ul class="cles">${p.map(x => `<li>${x}</li>`).join("\n")}</ul>` : "") + (n.length ? `\n<p class="precautions">${n.join(" ")}</p>` : "");
+}
 function interpretationCumul() {
   const n = res.dims.length;
   if (!n) return "";
   const cumul = vue === "score" || vue === "compte";
   const sujet = cumul ? "le cumul des désavantages" : vue.startsWith("d:") ? `la dimension « ${minus(DIMENSIONS.find(d => "d:" + d.id === vue).nom)} »` : le(vue);
-  const serie = cumul ? res.score : serieCumul(), s = res.seuil, phrases = [];
-  // où vivent les plus désavantagés ?
-  // grands traits de la carte, d'après le rang moyen
-  const traits = phraseTraits(serie, cumul ? "Les désavantages se concentrent surtout {ou}" : `Les situations les plus défavorables pour ${sujet} se concentrent surtout {ou}`,
-    x => "rang " + nb(100 * x), " en moyenne", false);
-  if (traits) phrases.push(traits);
-  // part de la population dans les territoires les plus désavantagés, région par région
+  const serie = cumul ? res.score : serieCumul(), s = res.seuil, puces = [], notes = [];
+  // 1. part de la population dans les territoires les plus désavantagés, région par région
   const pr = partsRegions(serie, 1 - s), RC = regionsContrastees(pr.regions, pr.ensemble);
   if (Number.isFinite(pr.ensemble) && RC) {
     const pc = x => x > 0 && x < 0.005 ? "moins de 1 %" : nb(100 * x) + " %";
-    const ref = Math.abs(pr.ensemble - s) > 0.02 ? ` (${pc(pr.ensemble)} en France)` : "";
     const zeros = sansRegionsDominees(pr.regions).filter(r => r[1] === 0).map(r => en(r[0]));
-    const fin = zeros.length === 1 ? `, et nulle ${zeros[0]}` : zeros.length > 1 ? `, et nulle ${zeros.slice(0, -1).join(", ")} et ${zeros.at(-1)}`
-      : `, et de ${RC.bas[1] < 0.005 ? "" : "seulement "}${pc(RC.bas[1])} ${en(RC.bas[0])}`;
-    phrases.push(`La part des habitants qui vivent dans les territoires classés parmi les ${nb(100 * s)} % les plus désavantagés atteint ${pc(RC.h1[1])} ${en(RC.h1[0])} et ${pc(RC.h2[1])} ${en(RC.h2[0])}. Elle est de ${pc(RC.milieu[1])} ${en(RC.milieu[0])}, proche de la moyenne nationale${ref}${fin}.`);
-    const note = noteRegionsDominees();
-    if (note) phrases.push(note);
+    const fin = zeros.length ? `contre ${gras("aucun")} ${zeros.length === 1 ? zeros[0] : zeros.slice(0, -1).join(", ") + " et " + zeros.at(-1)}`
+      : `contre ${gras(pc(RC.bas[1]))} ${en(RC.bas[0])}`;
+    puces.push(`${gras(pc(RC.h1[1]))} des habitants ${deRegion(RC.h1[0])} et ${gras(pc(RC.h2[1]))} de ceux ${deRegion(RC.h2[0])} vivent dans les territoires classés parmi les ${nb(100 * s)} % les plus désavantagés${cumul ? "" : " pour " + sujet}, ${fin} (${pc(pr.ensemble)} en France).`);
+    notes.push(noteRegionsDominees());
   }
-  // les désavantages se cumulent-ils ?
+  // 2. les désavantages se cumulent-ils ?
   if (cumul && n >= 2) {
     const k = n >= 5 ? 3 : 2;
     let T = 0, S = 0;
     for (let i = 0; i < U.n; i++) { const c = res.compte[i], p = U.pop[i] || 0; if (Number.isNaN(c) || !p) continue; T += p; if (c >= k) S += p; }
-    if (T) phrases.push(`Les désavantages se cumulent pour ${nb(100 * S / T)} % de la population. ${majus("leur " + N().un)} fait partie des plus ${accorde("désavantagés", "désavantagées")} dans au moins ${enLettres(k)} des ${enLettres(n)} dimensions retenues.`);
+    if (T) puces.push(`${gras(nb(100 * S / T) + " %")} de la population vit dans ${uneUnite()} ${accorde("classé", "classée")} parmi les plus ${accorde("désavantagés", "désavantagées")} dans au moins ${enLettres(k)} des ${enLettres(n)} ${terme("dimension", "dimensions")} retenues.`);
   }
-  // touchent-ils davantage les territoires modestes ? (au sens du niveau de vie médian)
+  // 3. touchent-ils davantage les territoires modestes ? (au sens du niveau de vie médian)
   // (sans objet quand la carte montre le niveau de vie lui-même : la comparaison serait une tautologie)
   const surRevenu = vue === "d:niveau_vie" || (indic(vue) && indic(vue).dimension === "niveau_vie");
   if (!surRevenu) {
     const t = tranches(U, serie);
     if (t && Number.isFinite(t.modestes) && Number.isFinite(t.aises)) {
-      const m = nb(100 * t.modestes), a = nb(100 * t.aises);
-      phrases.push(Math.abs(t.modestes - t.aises) < 0.05
-        ? `Les territoires au niveau de vie le plus bas et les plus aisés ont à peu près le même rang moyen pour ${sujet} (${m} et ${a} sur 100, 100 étant le plus désavantagé).`
-        : `${cumul ? "Les" : `Pour ${sujet}, les`} territoires au niveau de vie le plus bas ont un rang moyen de ${m} sur 100 (100 étant le plus désavantagé), contre ${a} pour les plus aisés.`);
+      const m = nb(100 * t.modestes), a = nb(100 * t.aises), pour = cumul ? "" : ` pour ${sujet}`;
+      puces.push(Math.abs(t.modestes - t.aises) < 0.05
+        ? `Les territoires les plus modestes et les plus aisés ont à peu près le même ${terme("rang", "rang")} moyen${pour}, ${gras(m)} et ${gras(a)} sur 100 (100 étant le plus désavantagé).`
+        : `Les territoires les plus modestes sont au ${terme("rang", "rang")} ${gras(m)} sur 100 en moyenne${pour}, les plus aisés au rang ${gras(a)} (100 étant le plus désavantagé).`);
       // le score contient le niveau de vie : une partie de l'écart est mécanique
-      if (cumul && res.dims.some(d => d.id === "niveau_vie") && t.modestes - t.aises >= 0.05) phrases.push("Cet écart est en partie mécanique, puisque le niveau de vie entre dans le score.");
+      if (cumul && res.dims.some(d => d.id === "niveau_vie") && t.modestes - t.aises >= 0.05) notes.push(`L'écart entre modestes et aisés est en partie mécanique, puisque le niveau de vie entre dans le ${terme("score", "score")}.`);
     }
   }
-  phrases.push("Les rangs comparent les territoires entre eux. Ils ne disent pas si un seuil sanitaire ou social est dépassé.");
-  return phrases.join(" ");
+  // 4. grands traits de la carte, d'après le rang moyen
+  puces.push(phraseTraits(serie, cumul ? "Les désavantages se concentrent surtout {ou}" : `Les situations les plus défavorables pour ${sujet} se concentrent surtout {ou}`,
+    x => "rang " + gras(nb(100 * x)), " en moyenne", false));
+  notes.push("Les rangs comparent les territoires entre eux. Ils ne disent pas si un seuil sanitaire ou social est dépassé.");
+  return enPuces(puces, notes);
 }
 
 // Moyenne d'une série dans dix tranches de population (déciles), du territoire le plus favorisé
@@ -844,7 +996,7 @@ function afficherVilles() {
   const choix = [10, 30, 50].map(k => `<option value="${k}" ${k === nombreVilles ? "selected" : ""}>${k}</option>`).join("");
   const { valeur, teinte } = formatVilles();
   window.VILLES = villes;
-  e.innerHTML = `<p class="petit">${echelle === "commune" || N().f ? `Classées pour ${sujet}, de la mieux placée à la moins bien placée.` : `Classés pour ${sujet}, du mieux placé au moins bien placé.`} ${compte ? "La valeur est le nombre moyen de dimensions défavorables." : "La valeur est le rang de population, de 0 (le plus favorisé) à 100 (le plus désavantagé)."}
+  e.innerHTML = `<p class="petit">${echelle === "commune" || N().f ? `Classées pour ${sujet}, de la mieux placée à la moins bien placée.` : `Classés pour ${sujet}, du mieux placé au moins bien placé.`} ${compte ? `La valeur est le nombre moyen de ${terme("compte", "dimensions défavorables")}.` : `La valeur est le ${terme("rang", "rang de population")}, de 0 (le plus favorisé) à 100 (le plus désavantagé).`}
       ${echelle === "commune" ? "Paris, Lyon et Marseille réunissent leurs arrondissements." : ""} Cliquez sur une ligne pour la voir sur la carte. Afficher <select style="width:auto" onchange="nombreVilles = +this.value; afficherVilles()">${choix}</select></p>
     <div style="max-height:340px;overflow-y:auto"><table class="villes">${villes.map((g, k) => `<tr onclick="allerVille(${k})" style="cursor:pointer">
       <td class="n">${k + 1}</td><td>${g.nom}</td><td class="n">${nb(g.pop)}</td>
@@ -866,8 +1018,8 @@ function tableauQui() {
   const lignes = [];
   const sc = tranches(U, res.score), cp = tranches(U, res.compte);
   if (sc && res.actifs.length) {
-    lignes.push(`<tr><td><b>Score cumulé</b></td><td class="n">${nb(100 * sc.modestes)}</td><td class="n">${nb(100 * sc.aises)}</td><td>${verdict(1, sc)}</td></tr>`);
-    lignes.push(`<tr><td><b>Dimensions défavorables</b></td><td class="n">${nb(cp.modestes, 1)}</td><td class="n">${nb(cp.aises, 1)}</td><td>${verdict(1, cp)}</td></tr>`);
+    lignes.push(`<tr><td><b>${terme("score", "Score cumulé")}</b></td><td class="n">${nb(100 * sc.modestes)}</td><td class="n">${nb(100 * sc.aises)}</td><td>${verdict(1, sc)}</td></tr>`);
+    lignes.push(`<tr><td><b>${terme("compte", "Dimensions défavorables")}</b></td><td class="n">${nb(cp.modestes, 1)}</td><td class="n">${nb(cp.aises, 1)}</td><td>${verdict(1, cp)}</td></tr>`);
   }
   for (const ind of D.indicateurs) {
     if (ind.id === "revenu") continue;
@@ -1234,39 +1386,43 @@ function regionsContrastees(liste, ref) {
 function interpretationGWR() {
   const g = GW.global, l = liens, X = le(l.x), Y = le(l.y);
   const a = Math.abs(g.r), force = a < 0.1 ? "quasi nulle" : a < 0.3 ? "faible" : a < 0.5 ? "modérée" : a < 0.7 ? "forte" : "très forte";
-  const phrases = [];
-  phrases.push(`Sur l'ensemble du territoire, la relation entre ${Y} et ${X} est ${force}${a >= 0.1 ? (g.r > 0 ? " et positive" : " et négative") : ""} (r = ${fmt(g.r)}).`);
-  if (a >= 0.1) phrases.push(l.mesure === "rangs"
-    ? (g.r > 0 ? "Les territoires désavantagés pour l'un le sont le plus souvent aussi pour l'autre." : "Les territoires désavantagés pour l'un sont plutôt favorisés pour l'autre.")
-    : (g.r > 0 ? `Les valeurs ${de(l.y)} tendent à être plus élevées là où celles ${de(l.x)} le sont aussi.` : `Les valeurs ${de(l.y)} tendent à être plus faibles là où celles ${de(l.x)} sont élevées.`));
-  // la relation varie-t-elle dans l'espace ?
+  const puces = [], notes = [], local = g.aicc - GW.aicc > 3;
+  // 1. la corrélation d'ensemble
+  puces.push(`${gras("r = " + fmt(g.r))} sur l'ensemble du territoire. La relation entre ${Y} et ${X} est ${force}${a >= 0.1 ? (g.r > 0 ? " et positive" : " et négative") : ""}.`
+    + (a < 0.1 ? "" : " " + (l.mesure === "rangs"
+      ? (g.r > 0 ? "Les territoires désavantagés pour l'un le sont le plus souvent aussi pour l'autre." : "Les territoires désavantagés pour l'un sont plutôt favorisés pour l'autre.")
+      : (g.r > 0 ? `Les valeurs ${de(l.y)} tendent à être plus élevées là où celles ${de(l.x)} le sont aussi.` : `Les valeurs ${de(l.y)} tendent à être plus faibles là où celles ${de(l.x)} sont élevées.`))));
+  // 2. la relation varie-t-elle dans l'espace ?
   const r = Array.from(GW.r).filter(Number.isFinite).sort((p, q) => p - q), q = f => r[Math.floor(f * (r.length - 1))];
-  if (g.aicc - GW.aicc > 3) phrases.push(`Cette relation n'est pas la même partout. Le modèle local décrit nettement mieux les données que le modèle d'ensemble (AICc plus bas de ${nb(g.aicc - GW.aicc)} points), et la corrélation locale va de ${fmt(q(0.25))} à ${fmt(q(0.75))} pour la moitié centrale des territoires.`);
-  else phrases.push("Le modèle local n'apporte guère plus que le modèle d'ensemble. La relation est à peu près la même partout, et ses variations sur la carte tiennent surtout au hasard.");
-  // où est-elle la plus forte ? moyenne des corrélations locales par région, pondérée par la population
+  puces.push(local
+    ? `La relation n'est pas la même partout. La corrélation locale va de ${gras(fmt(q(0.25)))} à ${gras(fmt(q(0.75)))} pour la moitié centrale des territoires, et le modèle local décrit nettement mieux les données que le modèle d'ensemble (AICc plus bas de ${gras(nb(g.aicc - GW.aicc))} points).`
+    : "Le modèle local n'apporte guère plus que le modèle d'ensemble. La relation est à peu près la même partout, et ses variations sur la carte tiennent surtout au hasard.");
+  // 3. où est-elle la plus forte ? moyenne des corrélations locales par région, pondérée par la population
   const reg = regionsUnites(), som = {}, poids = {};
   for (let i = 0; i < U.n; i++) { const k = reg[i]; if (!k || !Number.isFinite(GW.r[i])) continue; const p = U.pop[i] || 0; som[k] = (som[k] || 0) + p * GW.r[i]; poids[k] = (poids[k] || 0) + p; }
   const moy = Object.keys(som).filter(k => poids[k] > 0).map(k => [k, som[k] / poids[k]]).sort((u, v) => v[1] - u[1]);
-  if (moy.length >= 3 && g.aicc - GW.aicc > 3) {
-    const signe = g.r < 0 ? -1 : 1;
-    const traits = phraseTraits(Array.from(GW.r, v => signe * v), "Elle est la plus marquée {ou}", x => "r = " + fmt(signe * x), " en moyenne", false);
-    if (traits) phrases.push(traits);
-    const RC = regionsContrastees(moy, g.r);
-    if (RC) phrases.push(`Par région, elle est la plus nette ${en(RC.h1[0])} et ${en(RC.h2[0])} (corrélation locale moyenne de ${fmt(RC.h1[1])} et ${fmt(RC.h2[1])}). Elle est de ${fmt(RC.milieu[1])} ${en(RC.milieu[0])}, proche de la valeur nationale, et la plus faible ${en(RC.bas[0])} (${fmt(RC.bas[1])}).`);
-    else { const [h1, h2] = moy, bas = moy[moy.length - 1]; phrases.push(`Elle est la plus nette ${en(h1[0])} et ${en(h2[0])} (corrélation locale moyenne de ${fmt(h1[1])} et ${fmt(h2[1])}), la plus faible ${en(bas[0])} (${fmt(bas[1])}).`); }
+  if (moy.length >= 3 && local) {
+    const signe = g.r < 0 ? -1 : 1, ou = [];
+    const traits = phraseTraits(Array.from(GW.r, v => signe * v), "Elle est la plus marquée {ou}", x => "r = " + gras(fmt(signe * x)), " en moyenne", false);
+    if (traits) ou.push(traits);
+    const RC = regionsContrastees(moy, g.r), [h1, h2] = RC ? [RC.h1, RC.h2] : moy, bas = RC ? RC.bas : moy[moy.length - 1];
+    ou.push(`Par région, elle est la plus nette ${en(h1[0])} et ${en(h2[0])} (${gras(fmt(h1[1]))} et ${gras(fmt(h2[1]))} en moyenne), la plus faible ${en(bas[0])} (${gras(fmt(bas[1]))}).`);
     const inverses = moy.filter(m => Math.sign(m[1]) !== Math.sign(g.r) && Math.abs(m[1]) >= 0.1).map(m => m[0]);
-    if (inverses.length) phrases.push(`Elle s'inverse même, en moyenne, ${inverses.map(en).slice(0, -1).join(", ")}${inverses.length > 1 ? " et " : ""}${en(inverses.at(-1))}.`);
+    if (inverses.length) ou.push(`Elle s'inverse même, en moyenne, ${inverses.map(en).slice(0, -1).join(", ")}${inverses.length > 1 ? " et " : ""}${en(inverses.at(-1))}.`);
+    puces.push(ou.join(" "));
   }
-  // significativité
+  // 4. significativité
   let popP = 0, popN = 0, popT = 0;
   const T = tLu();
   for (let i = 0; i < U.n; i++) { if (!Number.isFinite(T[i])) continue; const p = U.pop[i] || 0; popT += p; if (T[i] >= GW.tCritique) popP += p; else if (T[i] <= -GW.tCritique) popN += p; }
   const pp = 100 * popP / popT, pn = 100 * popN / popT;
-  if (pp < 1 && pn < 1) phrases.push("Nulle part la pente locale ne se distingue nettement de zéro, une fois corrigé le grand nombre de tests.");
-  else phrases.push(`La pente locale est nettement positive pour ${nb(pp)} % de la population et nettement négative pour ${nb(pn)} %.${pp >= 5 && pn >= 5 ? " La relation change donc de sens selon les endroits." : ""}`);
-  phrases.push(`Chaque estimation s'appuie sur environ ${nb(GW.voisins)} ${N().des} ${accorde("voisins", "voisines")}, dans un rayon moyen de ${nb(GW.hMoyen, GW.hMoyen < 10 ? 1 : 0)} km.`);
-  phrases.push("Comme toute corrélation, ce lien ne prouve pas une cause. Il peut refléter un troisième facteur, comme l'âge de la population ou l'éloignement des villes.");
-  return phrases.join(" ");
+  puces.push(pp < 1 && pn < 1 ? "Nulle part la pente locale ne se distingue nettement de zéro, une fois corrigé le grand nombre de tests."
+    : pn < 1 ? `La pente locale est nettement positive pour ${gras(nb(pp) + " %")} de la population, et nulle part nettement négative.`
+    : pp < 1 ? `La pente locale est nettement négative pour ${gras(nb(pn) + " %")} de la population, et nulle part nettement positive.`
+    : `La pente locale est nettement positive pour ${gras(nb(pp) + " %")} de la population et nettement négative pour ${gras(nb(pn) + " %")}.${pp >= 5 && pn >= 5 ? " La relation change donc de sens selon les endroits." : ""}`);
+  notes.push(`Chaque estimation s'appuie sur environ ${nb(GW.voisins)} ${N().des} ${accorde("voisins", "voisines")}, dans un rayon moyen de ${nb(GW.hMoyen, GW.hMoyen < 10 ? 1 : 0)} km.`);
+  notes.push("Comme toute corrélation, ce lien ne prouve pas une cause. Il peut refléter un troisième facteur, comme l'âge de la population ou l'éloignement des villes.");
+  return enPuces(puces, notes);
 }
 
 function afficherResultats() {
@@ -1281,7 +1437,7 @@ function afficherResultats() {
   for (let i = 0; i < T.length; i++) { if (T[i] >= GW.tCritique) positifs++; else if (T[i] <= -GW.tCritique) negatifs++; }
   const voisins = liens.adaptatif ? liens.k[echelle] : GW.voisins, ac = GW.autocorr;
   const etroit = voisins < VOISINS_MINI ? `<div class="alerte">La largeur de bande est très étroite, ${liens.adaptatif ? `réglée sur les ${nb(voisins)} plus proches voisins` : `avec ${nb(voisins)} ${unite} environ dans le voisinage`}. La GWR suit alors des variations très locales plutôt qu'une relation. L'AICc pousse souvent vers ces largeurs quand un indicateur varie doucement dans l'espace, comme la pollution modélisée. Pour lire la relation à l'échelle d'un bassin de vie ou d'une région, élargissez le voisinage avec le curseur.</div>` : "";
-  e.innerHTML = `${etroit}<h2>Ce que dit la carte</h2><p style="font-size:13.5px;line-height:1.45">${interpretationGWR()}</p>
+  e.innerHTML = `${etroit}<h2>Ce que dit la carte</h2><div>${interpretationGWR()}</div>
     <h2>Résultats</h2><table>
     <tr><td>Corrélation d'ensemble</td><td class="n">${fmt(g.r)}</td></tr>
     <tr><td>Corrélations locales, de la plus basse à la plus haute</td><td class="n">${fmt(q(0))} à ${fmt(q(1))}</td></tr>
@@ -1482,13 +1638,14 @@ function interpretationLisa() {
   const l = lisaReg, g = LI.global, X = le(l.x), Y = l.y ? le(l.y) : X, rangs = l.mesure === "rangs";
   const a = Math.abs(g.I), k = a < 0.1 ? 0 : a < 0.3 ? 1 : a < 0.5 ? 2 : 3;
   const fort = ["très faible", "modéré", "net", "fort"][k], adverbe = ["à peine", "modérément", "nettement", "fortement"][k];
-  const phrases = [];
-  if (g.p > 0.05) phrases.push(l.y ? `On ne voit pas de lien d'ensemble entre ${X} d'un territoire et ${Y} chez ses voisins (I bivarié = ${fmt(g.I, 2)}, non significatif).`
-    : `Les valeurs ${de(l.x)} ne sont pas nettement regroupées dans l'espace (I de Moran = ${fmt(g.I, 2)}, non significatif).`);
-  else if (g.I > 0) phrases.push(l.y ? `Le lien entre ${X} dans un territoire et ${Y} chez ses voisins est ${fort} (I bivarié = ${fmt(g.I, 2)}). Là où l'un est ${rangs ? "défavorable" : "élevé"}, l'autre l'est souvent aussi autour.`
-    : `Les valeurs ${de(l.x)} sont ${adverbe} regroupées dans l'espace (I de Moran = ${fmt(g.I, 2)}). Les territoires ressemblent à leurs voisins plus que le hasard ne le voudrait.`);
-  else phrases.push(`L'autocorrélation est négative (I = ${fmt(g.I, 2)}). Les territoires tendent à différer de leurs voisins, ce qui est rare et signale souvent un contraste ville-campagne.`);
-  // poids et localisation des concentrations
+  const puces = [], notes = [], I = gras(`${l.y ? "I bivarié" : "I de Moran"} = ${fmt(g.I, 2)}`);
+  // 1. l'indice de Moran global
+  if (g.p > 0.05) puces.push(l.y ? `${I}, non significatif. On ne voit pas de lien d'ensemble entre ${X} d'un territoire et ${Y} chez ses voisins.`
+    : `${I}, non significatif. Les valeurs ${de(l.x)} ne sont pas nettement regroupées dans l'espace.`);
+  else if (g.I > 0) puces.push(l.y ? `${I}. Le lien entre ${X} dans un territoire et ${Y} chez ses voisins est ${fort}. Là où l'un est ${rangs ? "défavorable" : "élevé"}, l'autre l'est souvent aussi autour.`
+    : `${I}. Les valeurs ${de(l.x)} sont ${adverbe} regroupées dans l'espace, et les territoires ressemblent à leurs voisins plus que le hasard ne le voudrait.`);
+  else puces.push(`${I}. L'autocorrélation est négative. Les territoires tendent à différer de leurs voisins, ce qui est rare et signale souvent un contraste ville-campagne.`);
+  // 2. poids et localisation des concentrations
   const reg = regionsUnites(), popReg = {}, pop = {}, popClasse = [0, 0, 0, 0, 0], nbClasse = [0, 0, 0, 0, 0];
   let total = 0;
   for (let i = 0; i < U.n; i++) {
@@ -1500,29 +1657,28 @@ function interpretationLisa() {
   const part = c => 100 * popClasse[c] / total;
   const top = c => Object.keys(popReg).map(r => [r, (pop[r + c] || 0) / popReg[r]]).filter(x => x[1] >= 0.05).sort((u, v) => v[1] - u[1]).slice(0, 2);
   const lieux = liste => liste.map(x => `${en(x[0])} (${nb(100 * x[1])} % de ses habitants)`).join(" et ");
-  const nomH = rangs ? (l.y ? "Les concentrations où les deux désavantages se cumulent" : "Les concentrations de désavantages") : "Les concentrations de valeurs fortes";
+  const nomH = rangs ? (l.y ? "les concentrations où les deux désavantages se cumulent" : "les concentrations de désavantages") : "les concentrations de valeurs fortes";
   const nomB = rangs ? (l.y ? "celles où les deux sont favorables" : "les concentrations d'avantages") : "celles de valeurs faibles";
   if (nbClasse[1] || nbClasse[3]) {
     const h = top(1), b = top(3);
-    phrases.push(`${nomH} réunissent ${nb(part(1))} % de la population${h.length ? ", surtout " + lieux(h) : ""}. ${nomB.charAt(0).toUpperCase() + nomB.slice(1)} en réunissent ${nb(part(3))} %${b.length ? ", surtout " + lieux(b) : ""}.`);
-  } else phrases.push("Aucune concentration ne ressort au seuil choisi.");
-  if (nbClasse[1]) {
-    const traits = phraseTraits(Array.from(LI.classe, c => c < 0 ? NaN : c === 1 ? 1 : 0), "À l'échelle du pays, les premières se trouvent surtout {ou}", x => nb(100 * x) + " %", " des habitants");
-    if (traits) phrases.push(traits);
-  }
+    puces.push(`${gras(nb(part(1)) + " %")} de la population vit dans ${nomH}${h.length ? ", surtout " + lieux(h) : ""}. ${majus(nomB)} en réunissent ${gras(nb(part(3)) + " %")}${b.length ? ", surtout " + lieux(b) : ""}.`);
+  } else puces.push("Aucune concentration ne ressort au seuil choisi.");
+  // 3. grands traits
+  if (nbClasse[1]) puces.push(phraseTraits(Array.from(LI.classe, c => c < 0 ? NaN : c === 1 ? 1 : 0), `${majus(nomH)} se trouvent surtout {ou}`, x => gras(nb(100 * x) + " %"), " des habitants"));
+  // 4. îlots
   const ilots = nbClasse[2] + nbClasse[4];
   if (ilots) {
     const h = nbClasse[4], e_ = accorde("", "e"), s_ = h === 1 ? "" : "s";
-    const debut = ilots === 1 ? `${accorde("Un seul", "Une seule")} ${N().un} forme un îlot qui tranche avec son entourage` : `${ilots <= 16 ? majus(enLettres(ilots)) : "Au total, " + nb(ilots)} ${N().des} forment des îlots qui tranchent avec leur entourage`;
-    const dont = ilots > 1 && h ? `, dont ${nb(h)} ${rangs ? `désavantagé${e_}${s_} au milieu de voisins favorisés` : `aux valeurs fortes entouré${e_}${s_} de valeurs faibles`}` : "";
-    phrases.push(debut + dont + ".");
+    const debut = ilots === 1 ? `${gras(accorde("Un seul", "Une seule"))} ${N().un} forme un îlot qui tranche avec son entourage` : `${gras(nb(ilots))} ${N().des} forment des îlots qui tranchent avec leur entourage`;
+    const dont = ilots > 1 && h ? `, dont ${gras(nb(h))} ${rangs ? `désavantagé${e_}${s_} au milieu de voisins favorisés` : `aux valeurs fortes entouré${e_}${s_} de valeurs faibles`}` : "";
+    puces.push(debut + dont + ".");
   }
   const parVoisins = l.schema === "reine" ? (l.ordre === 1 ? "par contiguïté (reine)" : `par contiguïté jusqu'à l'ordre ${l.ordre}`) : l.schema === "distance" ? `par la distance (moins de ${nb(l.distance)} km)` : `par les ${nb(l.k)} plus proches voisins`;
-  phrases.push(`Les voisins sont définis ${parVoisins}, soit ${nb(LI.voisinsMoyens, 1)} voisins en moyenne. Un voisinage plus large lisse les petites concentrations et fait ressortir les grandes.`);
+  notes.push(`Les voisins sont définis ${parVoisins}, soit ${nb(LI.voisinsMoyens, 1)} voisins en moyenne. Un voisinage plus large lisse les petites concentrations et fait ressortir les grandes.`);
   if (l.correction !== "fdr" && (nbClasse[1] + nbClasse[2] + nbClasse[3] + nbClasse[4]) > 0)
-    phrases.push(`Sans correction des tests multiples, environ ${nb(LI.n * l.alpha)} territoires seraient désignés par hasard. La correction FDR est plus prudente.`);
-  if (l.y) phrases.push("Ce lien entre un territoire et ses voisins ne dit pas que l'un cause l'autre.");
-  return phrases.join(" ");
+    notes.push(`Sans correction des tests multiples, environ ${nb(LI.n * l.alpha)} territoires seraient désignés par hasard. La correction FDR est plus prudente.`);
+  if (l.y) notes.push("Ce lien entre un territoire et ses voisins ne dit pas que l'un cause l'autre.");
+  return enPuces(puces, notes);
 }
 
 function afficherResultatsLisa() {
@@ -1533,7 +1689,7 @@ function afficherResultatsLisa() {
   let pop = 0; const nbc = {}, popc = {};
   for (let i = 0; i < LI.classe.length; i++) { const c = LI.classe[i]; if (c < 0) continue; nbc[c] = (nbc[c] || 0) + 1; popc[c] = (popc[c] || 0) + (U.pop[i] || 0); pop += U.pop[i] || 0; }
   const lignes = [1, 3, 4, 2, 0].map(c => `<tr><td><span style="display:inline-block;width:11px;height:11px;background:${teinteLisa(c)};margin-right:5px"></span>${lib[c]}</td><td class="n">${nb(nbc[c] || 0)}</td><td class="n">${nb(100 * (popc[c] || 0) / pop)} %</td></tr>`).join("");
-  e.innerHTML = `<h2>Ce que dit la carte</h2><p style="font-size:13.5px;line-height:1.45">${interpretationLisa()}</p>
+  e.innerHTML = `<h2>Ce que dit la carte</h2><div>${interpretationLisa()}</div>
     <h2>Résultats</h2><table>
     <tr><td>I de Moran global</td><td class="n" colspan="2">${nb(LI.global.I, 3)} (p ${LI.global.p < 0.01 ? "< 0,01" : "= " + nb(LI.global.p, 2)})</td></tr>
     <tr><td>Voisins par ${N().un}, en moyenne</td><td class="n" colspan="2">${nb(LI.voisinsMoyens, 1)}</td></tr>
@@ -1679,7 +1835,7 @@ function panneauDouble() {
   const choixS = groupe(dp.s, DP_SOCIAL), choixE = groupe(dp.e, DP_EXPOSITION) + groupe(dp.e, DP_AUTRES).replace(/<optgroup label="/g, '<optgroup label="Autre désavantage : ');
   const seuils = DP_SEUILS.map(([v, t]) => `<option value="${v}" ${Math.abs(v - dp.seuil) < 1e-9 ? "selected" : ""}>${t}</option>`).join("");
   return `
-    <p class="petit">Une corrélation dit si deux désavantages vont ensemble, pas où ils se cumulent. Cette carte montre les territoires à la fois défavorisés et exposés.</p>
+    <p class="petit">Une corrélation dit si deux désavantages vont ensemble, pas où ils se cumulent. Cette carte montre les territoires ${terme("double", "à la fois défavorisés et exposés")}.</p>
     <h2>Les deux désavantages</h2>
     <div class="reglages">
       <span>Désavantage social</span><select onchange="reglerDouble('s', this.value)">${choixS}</select>
@@ -1693,30 +1849,28 @@ function interpretationDouble(T) {
   const { P, tot, c } = T, S = le(dp.s), E = le(dp.e), q = seuilDP()[3];
   const double = P[3] / tot, partS = (P[2] + P[3]) / tot, partE = (P[1] + P[3]) / tot;
   const attendu = partS * partE, ratio = double / attendu;
-  const phrases = [];
-  phrases.push(`Au total, ${nb(100 * double)} % de la population vit dans ${uneUnite()} qui fait partie ${q} à la fois pour ${S} et pour ${E}.`);
-  phrases.push(ratio > 1.15 ? `C'est ${nb(ratio, 1)} fois plus que si les deux désavantages étaient répartis indépendamment l'un de l'autre (${nb(100 * attendu)} %). La double peine est donc plus fréquente que le hasard ne le voudrait.`
-    : ratio < 0.85 ? `C'est moins que si les deux désavantages étaient répartis indépendamment (${nb(100 * attendu)} %). Ils ont plutôt tendance à toucher des territoires différents.`
-    : `C'est à peu près ce qu'on attendrait si les deux désavantages étaient répartis indépendamment (${nb(100 * attendu)} %).`);
-  // rang d'exposition moyen des plus défavorisés et des autres
+  const puces = [], notes = [];
+  // 1. part de la population en double peine, comparée à ce que donnerait le hasard
+  puces.push(`${gras(nb(100 * double) + " %")} de la population vit dans ${uneUnite()} qui fait partie ${q} à la fois pour ${S} et pour ${E}. `
+    + (ratio > 1.15 ? `C'est ${gras(nb(ratio, 1) + " fois")} plus que si les deux désavantages étaient indépendants l'un de l'autre (${nb(100 * attendu)} %).`
+    : ratio < 0.85 ? `C'est moins que si les deux désavantages étaient indépendants (${nb(100 * attendu)} %). Ils touchent plutôt des territoires différents.`
+    : `C'est à peu près ce qu'on attendrait si les deux désavantages étaient indépendants (${nb(100 * attendu)} %).`));
+  // 2. rang d'exposition moyen des plus défavorisés et des autres
   const R = rangVar(dp.e); let a = 0, pa = 0, b = 0, pb = 0;
   for (let i = 0; i < U.n; i++) { if (c[i] < 0) continue; const p = U.pop[i] || 0; if (c[i] >= 2) { a += p * R[i]; pa += p; } else { b += p * R[i]; pb += p; } }
-  if (pa && pb) phrases.push(`Les habitants des territoires les plus défavorisés ont en moyenne un rang de ${nb(100 * a / pa)} sur 100 pour ${E}, contre ${nb(100 * b / pb)} pour les autres.`);
-  // régions où la double peine est la plus fréquente
+  if (pa && pb) puces.push(`Les habitants des territoires les plus défavorisés sont au ${terme("rang", "rang")} ${gras(nb(100 * a / pa))} sur 100 en moyenne pour ${E}, les autres au rang ${gras(nb(100 * b / pb))}.`);
+  // 3. régions où la double peine est la plus fréquente
   const reg = regionsUnites(), d = {}, t = {};
   for (let i = 0; i < U.n; i++) { const r = reg[i]; if (!r || c[i] < 0) continue; const p = U.pop[i] || 0; t[r] = (t[r] || 0) + p; if (c[i] === 3) d[r] = (d[r] || 0) + p; }
   const parts = sansRegionsDominees(Object.keys(t).map(r => [r, (d[r] || 0) / t[r]]).sort((u, v) => v[1] - u[1]));
-  if (double > 0) {
-    const traits = phraseTraits(Array.from(c, k => k < 0 ? NaN : k === 3 ? 1 : 0), "La double peine se concentre surtout {ou}", x => nb(100 * x) + " %", " des habitants", false);
-    if (traits) phrases.push(traits);
-  }
   const RC = regionsContrastees(parts, double);
-  if (RC && RC.h1[1] > 0) phrases.push(`La double peine touche ${nb(100 * RC.h1[1])} % des habitants ${en(RC.h1[0])} et ${nb(100 * RC.h2[1])} % ${en(RC.h2[0])}, contre ${nb(100 * RC.milieu[1])} % ${en(RC.milieu[0])}, proche de la moyenne, et ${RC.bas[1] > 0 ? nb(100 * RC.bas[1]) + " %" : "aucun"} ${en(RC.bas[0])}.`);
-  else if (parts.length >= 2 && parts[0][1] > 0) phrases.push(`La double peine est la plus répandue ${en(parts[0][0])} (${nb(100 * parts[0][1])} % des habitants) et ${en(parts[1][0])} (${nb(100 * parts[1][1])} %).`);
-  const noteDom = noteRegionsDominees();
-  if (noteDom && double > 0) phrases.push(noteDom);
-  phrases.push("Les rangs comparent les territoires entre eux. Faire partie des plus exposés ne veut pas dire dépasser un seuil sanitaire.");
-  return phrases.join(" ");
+  if (RC && RC.h1[1] > 0) puces.push(`La ${terme("double", "double peine")} touche ${gras(nb(100 * RC.h1[1]) + " %")} des habitants ${en(RC.h1[0])} et ${gras(nb(100 * RC.h2[1]) + " %")} ${en(RC.h2[0])}, contre ${gras(RC.bas[1] > 0 ? nb(100 * RC.bas[1]) + " %" : "aucun")} ${en(RC.bas[0])}.`);
+  else if (parts.length >= 2 && parts[0][1] > 0) puces.push(`La double peine est la plus répandue ${en(parts[0][0])} (${gras(nb(100 * parts[0][1]) + " %")} des habitants) et ${en(parts[1][0])} (${gras(nb(100 * parts[1][1]) + " %")}).`);
+  // 4. grands traits
+  if (double > 0) puces.push(phraseTraits(Array.from(c, k => k < 0 ? NaN : k === 3 ? 1 : 0), "La double peine se concentre surtout {ou}", x => gras(nb(100 * x) + " %"), " des habitants", false));
+  if (double > 0) notes.push(noteRegionsDominees());
+  notes.push("Les rangs comparent les territoires entre eux. Faire partie des plus exposés ne veut pas dire dépasser un seuil sanitaire.");
+  return enPuces(puces, notes);
 }
 const libellesDouble = () => ["Ni l'un ni l'autre", `Exposé seulement (${minus(nomVar(dp.e))})`, `Défavorisé seulement (${minus(nomVar(dp.s))})`, "Défavorisé et exposé"];
 // Corrélation de Pearson pondérée (les territoires sans valeur sont ignorés)
@@ -1875,10 +2029,12 @@ function blocNuage(c) {
   return `<h2>Les territoires selon leurs deux rangs</h2>
     <canvas id="nuage-dp" width="${2 * NUAGE_DP.W}" height="${2 * NUAGE_DP.H}" style="width:100%;max-width:${NUAGE_DP.W}px;height:auto;aspect-ratio:${NUAGE_DP.W}/${NUAGE_DP.H};display:block"></canvas>
     <p class="petit">Chaque disque est ${uneUnite()}, de taille proportionnelle à sa population. Les tirets marquent le seuil choisi.</p>
-    <p class="petit">Corrélation de rang (Spearman) : <b>${r(K.spearman)}</b> · sur les valeurs (Pearson) : <b>${r(K.pearson)}</b>, pondérées par la population. ${sens}<span class="i" onclick="document.getElementById('a-correl').hidden ^= 1">ⓘ</span></p>
+    <ul class="cles">
+      <li>Corrélation ${gras(r(K.spearman))} sur les rangs (Spearman) et ${gras(r(K.pearson))} sur les valeurs (Pearson), pondérées par la population. ${sens}<span class="i" onclick="document.getElementById('a-correl').hidden ^= 1">ⓘ</span></li>
+      ${Number.isFinite(IC) ? `<li>Indice de concentration ${gras(nb(IC, 3))}. ${Math.abs(IC) < 0.005 ? "L'exposition se répartit presque également le long de l'échelle sociale." : `L'exposition est ${Math.abs(IC) < 0.05 ? "un peu " : ""}plus concentrée chez les plus ${IC > 0 ? "défavorisés" : "favorisés"}.`}<span class="i" onclick="document.getElementById('a-ic').hidden ^= 1">ⓘ</span></li>` : ""}
+    </ul>
     <p class="aide" id="a-correl" hidden>Les deux corrélations vont de -1 à 1. Celle de Spearman compare les classements des territoires et résiste aux valeurs extrêmes. Celle de Pearson porte sur les valeurs elles-mêmes, orientées pour qu'une valeur élevée soit défavorable, et quelques territoires très exposés peuvent la tirer. Elles disent si les deux désavantages vont ensemble, mais pas où ils se cumulent. C'est ce que montrent la carte et le coin supérieur droit du nuage.</p>
-    ${Number.isFinite(IC) ? `<p class="petit">Indice de concentration : <b>${nb(IC, 3)}</b>. ${Math.abs(IC) < 0.005 ? "L'exposition se répartit presque également le long de l'échelle sociale." : `L'exposition est ${Math.abs(IC) < 0.05 ? "un peu " : ""}plus concentrée chez les plus ${IC > 0 ? "défavorisés" : "favorisés"}.`}<span class="i" onclick="document.getElementById('a-ic').hidden ^= 1">ⓘ</span></p>
-    <p class="aide" id="a-ic" hidden>Utilisé en épidémiologie sociale (Kakwani, Wagstaff et van Doorslaer, 1997), il mesure comment une quantité se répartit quand on range la population du plus favorisé au plus défavorisé pour ${le(dp.s)}. Il vaut 0 si chacun est également exposé, et se rapproche de 1 quand toute l'exposition se concentre chez les plus défavorisés (de -1 chez les plus favorisés). Il porte sur les valeurs de ${le(dp.e)}, et non sur leurs rangs, si bien qu'il tient compte de l'ampleur des écarts. Il reste faible quand les valeurs varient peu d'un territoire à l'autre, comme les particules fines, même si la corrélation est nette. Le graphique en déciles en donne l'image.</p>` : ""}`;
+    ${Number.isFinite(IC) ? `<p class="aide" id="a-ic" hidden>Utilisé en épidémiologie sociale (Kakwani, Wagstaff et van Doorslaer, 1997), il mesure comment une quantité se répartit quand on range la population du plus favorisé au plus défavorisé pour ${le(dp.s)}. Il vaut 0 si chacun est également exposé, et se rapproche de 1 quand toute l'exposition se concentre chez les plus défavorisés (de -1 chez les plus favorisés). Il porte sur les valeurs de ${le(dp.e)}, et non sur leurs rangs, si bien qu'il tient compte de l'ampleur des écarts. Il reste faible quand les valeurs varient peu d'un territoire à l'autre, comme les particules fines, même si la corrélation est nette. Le graphique en déciles en donne l'image.</p>` : ""}`;
 }
 function afficherResultatsDouble() {
   const e = document.getElementById("resultats");
@@ -1891,7 +2047,7 @@ function afficherResultatsDouble() {
   const pS = (T.P[2] + T.P[3]) / T.tot, pE = (T.P[1] + T.P[3]) / T.tot;
   const attendu = [(1 - pS) * (1 - pE), (1 - pS) * pE, pS * (1 - pE), pS * pE];
   survolPt = -1;
-  e.innerHTML = `<h2>Ce que dit la carte</h2><p style="font-size:13.5px;line-height:1.45">${interpretationDouble(T)}</p>
+  e.innerHTML = `<h2>Ce que dit la carte</h2><div>${interpretationDouble(T)}</div>
     ${blocNuage(T.c)}
     ${g ? `<h2>${g.titre}</h2>${g.svg}<p class="petit">${g.note}</p>` : ""}
     <h2>Répartition de la population</h2>
@@ -2054,22 +2210,25 @@ function panneauFacteurs() {
 // Lecture du classement global
 function interpretationFG() {
   const Y = le(fact.y), o = FG.ordre, ids = FG.ids, part = j => FG.part[j] / FG.r2;
-  const phrases = [], nomF = j => le(ids[j]);
+  const puces = [], notes = [], nomF = j => le(ids[j]);
   const part_ = FG.r2 < 0.1 ? "n'expliquent qu'une faible part" : FG.r2 < 0.3 ? "expliquent une partie" : FG.r2 < 0.5 ? "expliquent une bonne part" : "expliquent l'essentiel";
-  phrases.push(`Ensemble, les ${ids.length} facteurs retenus ${part_} des écarts ${de(fact.y)} entre ${N().des} (R² = ${fmt(FG.r2)}).`);
+  // 1. le R² d'ensemble
+  puces.push(`${gras("R² = " + fmt(FG.r2))}. Ensemble, les ${ids.length} facteurs retenus ${part_} des écarts ${de(fact.y)} entre ${N().des}.`);
+  // 2. le facteur le plus lié
   if (o.length) {
     const a = o[0];
-    let t = `Le plus lié est ${nomF(a)}, qui en porte ${nb(100 * part(a))} % (r = ${fmt(FG.r[a])})`;
-    if (o.length > 1 && part(o[1]) >= 0.1) t += `, devant ${nomF(o[1])} avec ${nb(100 * part(o[1]))} %`;
-    phrases.push(t + ".");
+    let t = `Le facteur le plus lié, ${nomF(a)}, en porte ${gras(nb(100 * part(a)) + " %")} (r = ${gras(fmt(FG.r[a]))})`;
+    if (o.length > 1 && part(o[1]) >= 0.1) t += `, devant ${nomF(o[1])} avec ${gras(nb(100 * part(o[1])) + " %")}`;
     const petits = o.filter(j => part(j) < 0.05).length;
-    if (petits) phrases.push(petits === 1 ? `Un facteur pèse moins de 5 % du total.` : `${majus(enLettres(petits))} facteurs pèsent chacun moins de 5 % du total.`);
+    puces.push(t + "." + (petits ? (petits === 1 ? " Un facteur pèse moins de 5 % du total." : ` ${majus(enLettres(petits))} facteurs pèsent chacun moins de 5 % du total.`) : ""));
   }
+  // 3. les liens inverses
   const inverses = o.filter(j => FG.r[j] <= -0.1 && part(j) >= 0.05);
-  if (inverses.length) phrases.push(`Le lien va en sens inverse pour ${inverses.map(nomF).join(" et ")}. Les territoires désavantagés sur ${inverses.length > 1 ? "ces facteurs" : "ce facteur"} sont plutôt favorisés pour ${Y}.`);
-  phrases.push("La part d'un facteur est son apport moyen au R² sur tous les ordres d'entrée possibles dans la régression (décomposition de Shapley). Ce sont des associations entre territoires, pas des causes.");
-  return phrases.join(" ");
+  if (inverses.length) puces.push(`Le lien va en sens inverse pour ${joindreNoms(inverses.map(nomF))}. Les territoires désavantagés sur ${inverses.length > 1 ? "ces facteurs" : "ce facteur"} sont plutôt favorisés pour ${Y}.`);
+  notes.push("La part d'un facteur est son apport moyen au R² sur tous les ordres d'entrée possibles dans la régression (décomposition de Shapley). Ce sont des associations entre territoires, pas des causes.");
+  return enPuces(puces, notes);
 }
+
 function afficherResultatsFact() {
   const e = document.getElementById("resultats-fact");
   if (!e) return;
@@ -2081,7 +2240,7 @@ function afficherResultatsFact() {
       <td class="n" style="color:${FG.r[j] > 0 ? "#b2182b" : "#1b7837"}">${fmt(FG.r[j])}</td>
       <td style="width:38%"><div style="background:${teinteFact(id)};opacity:.75;height:9px;width:${Math.max(1, 100 * p / max)}%;display:inline-block;vertical-align:middle"></div> <span class="petit">${nb(100 * p)} %</span></td></tr>`;
   }).join("");
-  e.innerHTML = `<h2>Ce que dit le classement</h2><p style="font-size:13.5px;line-height:1.45">${interpretationFG()}</p>
+  e.innerHTML = `<h2>Ce que dit le classement</h2><div>${interpretationFG()}</div>
     <table><tr><td><b>Facteur</b></td><td class="n"><b>r</b></td><td><b>Part du R²</b></td></tr>${lignes}</table>
     <p class="petit">${nb(FG.n)} ${N().des} ${accorde("renseignés", "renseignées")} pour la cible et tous les facteurs. r : corrélation des rangs${fact.pop ? ", pondérée par la population" : ""}. Positive, elle veut dire que les deux désavantages vont ensemble.</p>`;
   const sel = document.getElementById("carte-fact");
@@ -2096,7 +2255,7 @@ function afficherResultatsFact() {
 }
 // Lecture de la carte locale
 function interpretationFL() {
-  const reg = regionsUnites(), Y = le(fact.y);
+  const reg = regionsUnites();
   const pop = new Array(FL.ids.length).fill(0), popReg = {}, dom = {};
   let total = 0, faibles = 0; const r2s = [];
   for (let i = 0; i < U.n; i++) {
@@ -2110,20 +2269,23 @@ function interpretationFL() {
   r2s.sort((a, b) => a - b);
   const ordre = pop.map((p, j) => j).filter(j => pop[j] > 0).sort((a, b) => pop[b] - pop[a]);
   const lieux = j => Object.keys(popReg).map(r => [r, (dom[r + "|" + j] || 0) / popReg[r]]).filter(x => x[1] >= 0.5).sort((u, v) => v[1] - u[1]).slice(0, 2).map(x => en(x[0]));
-  const phrases = [];
+  const puces = [], notes = [];
+  // 1. le facteur dominant
   const a = ordre[0], la = lieux(a);
-  phrases.push(`Localement, le facteur qui compte le plus est celui ${de(FL.ids[a])}, pour ${nb(100 * pop[a] / total)} % de la population${la.length ? ", notamment " + la.join(" et ") : ""}.`);
-  const traits = phraseTraits(Array.from(FL.dominant, d => d < 0 ? NaN : d === a ? 1 : 0), "Il domine surtout {ou}", x => nb(100 * x) + " %", " des habitants");
-  if (traits) phrases.push(traits);
-  if (ordre.length > 1) { const b = ordre[1], lb = lieux(b); phrases.push(`Vient ensuite ${le(FL.ids[b])}, qui domine pour ${nb(100 * pop[b] / total)} %${lb.length ? ", surtout " + lb.join(" et ") : ""}.`); }
-  phrases.push(`Le R² local médian est de ${fmt(r2s[Math.floor(r2s.length / 2)])}.` + (faibles / total > 0.05 ? ` Pour ${nb(100 * faibles / total)} % des habitants, il reste sous ${fmt(SEUIL_R2_FACT, 1)} : là, aucun facteur n'explique grand-chose ${de(fact.y)}, et la couleur est pâle.` : ""));
-  phrases.push(`Pour chaque territoire, le calcul porte sur ses ${nb(FL.k)} plus proches voisins. Un voisinage plus étroit fait ressortir des différences plus locales, mais plus fragiles.`);
-  return phrases.join(" ");
+  const traits = phraseTraits(Array.from(FL.dominant, d => d < 0 ? NaN : d === a ? 1 : 0), "Il domine surtout {ou}", x => gras(nb(100 * x) + " %"), " des habitants");
+  puces.push(`${gras(nb(100 * pop[a] / total) + " %")} de la population vit là où le facteur qui compte le plus est celui ${de(FL.ids[a])}${la.length ? ", notamment " + la.join(" et ") : ""}.${traits ? " " + traits : ""}`);
+  // 2. le suivant
+  if (ordre.length > 1) { const b = ordre[1], lb = lieux(b); puces.push(`Vient ensuite ${le(FL.ids[b])}, qui domine pour ${gras(nb(100 * pop[b] / total) + " %")}${lb.length ? ", surtout " + lb.join(" et ") : ""}.`); }
+  // 3. la qualité de l'ajustement local
+  puces.push(`Le R² local médian est de ${gras(fmt(r2s[Math.floor(r2s.length / 2)]))}.` + (faibles / total > 0.05 ? ` Pour ${gras(nb(100 * faibles / total) + " %")} des habitants, il reste sous ${fmt(SEUIL_R2_FACT, 1)}. Aucun facteur n'y explique grand-chose ${de(fact.y)}, et la couleur est pâle.` : ""));
+  notes.push(`Pour chaque territoire, le calcul porte sur ses ${nb(FL.k)} plus proches voisins. Un voisinage plus étroit fait ressortir des différences plus locales, mais plus fragiles.`);
+  return enPuces(puces, notes);
 }
+
 function afficherLocalFact() {
   const e = document.getElementById("local-fact");
   if (!e) return;
-  e.innerHTML = FL && FL.echelle === echelle && FL.cle === cleFL() ? `<p style="font-size:13.5px;line-height:1.45">${interpretationFL()}</p>` +
+  e.innerHTML = FL && FL.echelle === echelle && FL.cle === cleFL() ? `<div>${interpretationFL()}</div>` +
     (FG.ids.length > FACTEURS.MAX_LOCAL ? `<p class="petit">La carte locale retient les ${FACTEURS.MAX_LOCAL} premiers facteurs du classement.</p>` : "") : "";
 }
 function montrerFacteurs(i) {
