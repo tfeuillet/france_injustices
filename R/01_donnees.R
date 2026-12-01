@@ -62,8 +62,7 @@ dossier_piketty <- "data/brut/piketty"
 # suivre dans le temps. Le bilan affiche les variables du fichier : il suffit d'adapter le motif.
 piketty_fichiers <- c(revenu_long = "revcommunes", capital_long = "capitalimmobiliercommunes")
 piketty <- c(revenu_long = "^revmoy|^rev", capital_long = "capital|immo|prix|valeur")
-debut_piketty <- c(revenu_long = 1860)   # avant 1860, les auteurs reportent les valeurs de 1860 : pas d'information propre
-duree_dynamique <- 10   # années sur lesquelles on mesure les évolutions
+debut_piketty <- c(revenu_long = 1860, capital_long = 1860)   # même période pour les deux trajectoiresduree_dynamique <- 10   # années sur lesquelles on mesure les évolutions
 seuil_emploi <- 50      # en dessous de 50 salariés au départ, l'évolution d'une commune n'a guère de sens :
 # elle reçoit celle de son intercommunalité
 # Le fichier SCALe pèse 550 Mo (un million de zones résidentielles). Il n'est traité qu'une fois,
