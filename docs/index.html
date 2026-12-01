@@ -133,8 +133,8 @@
   details.choix > summary .compteur b { font-size: 24px; line-height: 1; color: var(--accent); font-weight: 700; }
   details.choix > summary .compteur small { font-size: 14px; color: var(--accent); font-weight: 700; }
   details.choix > summary .ligne2 { display: block; font-size: 12px; color: var(--gris); margin-top: 5px; }
-  details.choix > summary .modifier { background: var(--accent); color: #fff; font-weight: 600; font-size: 14px; padding: 8px 11px; border-radius: 6px; text-align: center; }
-  details.choix > summary:hover .modifier { background: #6f2c13; }
+  details.choix > summary .modifier { background: #fff; color: var(--accent); border: 1.5px solid var(--accent); font-weight: 600; font-size: 14px; padding: 7px 11px; border-radius: 6px; text-align: center; transition: background .15s, color .15s; }
+  details.choix > summary:hover .modifier, details.choix[open] > summary .modifier { background: var(--accent); color: #fff; }
   details.choix > summary .modifier::after { content: " ▾"; }
   details.choix[open] > summary .modifier::after { content: " ▴"; }
   details.choix[open] { padding-bottom: 8px; }
@@ -154,8 +154,8 @@
   /* Cumul / Double peine : un sélecteur à deux segments, chacun avec une ligne qui dit ce qu'il montre */
   .onglets { display: flex; gap: 3px; margin: 4px 0 8px; padding: 3px; background: #f3efeb; border-radius: 9px; }
   .onglets button { flex: 1; font: inherit; padding: 6px 6px 7px; border: 0; border-radius: 7px; background: none; cursor: pointer; color: #6b6460; text-align: center; line-height: 1.2; transition: background .15s, color .15s; }
-  .onglets button b { display: block; font-size: 16.5px; font-weight: 700; }
-  .onglets button small { display: block; font-size: 12px; margin-top: 2px; color: inherit; opacity: .85; }
+  .onglets button b { display: block; font-size: 15.5px; font-weight: 700; }
+  .onglets button small { display: block; font-size: 11.75px; margin-top: 2px; color: inherit; opacity: .85; }
   .onglets button:hover { color: #333; }
   .onglets button.actif { background: #fff; color: var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,.14); }
   .onglets button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
