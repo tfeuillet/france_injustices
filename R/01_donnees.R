@@ -18,7 +18,7 @@ dir.create("data/brut", recursive = TRUE, showWarnings = FALSE)
 # tout recalculer. Par exemple : refaire <- c("scale", "fibre", "air", "catnat")
 # NULL : tout refaire. Quand la liste des communes change (arrondissements ajoutés, par
 # exemple), tout est refait de toute façon.
-refaire <- "eau"
+refaire <- "piketty"
 
 # ---- Adresses des serveurs (tout est ici) -------------------------
 url_communes <- "https://geo.api.gouv.fr/communes?fields=code,nom,population,codeEpci,codeDepartement,codeRegion&format=json"
@@ -62,6 +62,7 @@ dossier_piketty <- "data/brut/piketty"
 # suivre dans le temps. Le bilan affiche les variables du fichier : il suffit d'adapter le motif.
 piketty_fichiers <- c(revenu_long = "revcommunes", capital_long = "capitalimmobiliercommunes")
 piketty <- c(revenu_long = "^revmoy|^rev", capital_long = "capital|immo|prix|valeur")
+debut_piketty <- c(revenu_long = 1860)   # avant 1860, les auteurs reportent les valeurs de 1860 : pas d'information propre
 duree_dynamique <- 10   # années sur lesquelles on mesure les évolutions
 seuil_emploi <- 50      # en dessous de 50 salariés au départ, l'évolution d'une commune n'a guère de sens :
 # elle reçoit celle de son intercommunalité
@@ -933,6 +934,7 @@ essayer("piketty", ids = names(piketty), bloc = {
     part <- tapply(s$code, s$annee, function(x) length(unique(x))) / nrow(com)
     annees <- as.numeric(names(part)[part >= 0.8])
     if (!length(annees)) annees <- as.numeric(names(part))
+    if (id %in% names(debut_piketty)) annees <- annees[annees >= debut_piketty[[id]]]
     a0 <- min(annees); a1 <- max(annees)
     cat("   ", id, ": variable", var, "de", a0, "à", a1, "\n")
     rang <- function(a) { x <- s[s$annee == a & !duplicated(paste(s$code, s$annee)), ]; setNames(rang_pop(x$valeur, com$population[match(x$code, com$code)]), x$code) }
