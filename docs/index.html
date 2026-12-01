@@ -24,6 +24,8 @@
   header h1 a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
   header button, header a.bouton { font: inherit; padding: 6px 12px; border: 1px solid var(--accent); color: var(--accent); background: #fff; border-radius: 4px; cursor: pointer; text-decoration: none; }
   header button.actif { background: var(--accent); color: #fff; }
+  header #b-partager { padding: 5px 8px; line-height: 0; }
+  header #b-partager:hover { background: #f9ece7; }
   header .export { font-size: 13px; color: var(--gris); }
   header .export button { padding: 3px 8px; font-size: 13px; }
   main { display: flex; height: calc(100vh - var(--haut-entete, 58px)); }
@@ -120,13 +122,17 @@
   .mieux { color: #1a7837; font-weight: 600; }
   .petit { font-size: 12px; color: var(--gris); }
   .avance { margin: -4px 0 10px; font-size: 12.5px; color: var(--gris); }
+  .avance input { accent-color: var(--accent); }
   details.supp { margin: 6px 0 10px; }
   details.choix { margin: 8px 0 12px; background: #f3efeb; border-radius: 9px; padding: 2px 0; }
   details.choix > summary { list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer; padding: 9px 10px 9px 12px; }
   details.choix > summary::-webkit-details-marker { display: none; }
   details.choix > summary .resume { font-size: 13.5px; line-height: 1.35; }
-  details.choix > summary .ligne1 { display: block; }
-  details.choix > summary .ligne2 { display: block; font-size: 12px; color: var(--gris); margin-top: 2px; }
+  details.choix > summary .compteurs { display: flex; gap: 18px; }
+  details.choix > summary .compteur { display: flex; align-items: baseline; gap: 5px; }
+  details.choix > summary .compteur b { font-size: 24px; line-height: 1; color: var(--accent); font-weight: 700; }
+  details.choix > summary .compteur small { font-size: 13px; color: #444; }
+  details.choix > summary .ligne2 { display: block; font-size: 12px; color: var(--gris); margin-top: 5px; }
   details.choix > summary .modifier { background: var(--accent); color: #fff; font-weight: 600; font-size: 13px; padding: 6px 11px; border-radius: 6px; white-space: nowrap; }
   details.choix > summary:hover .modifier { background: #6f2c13; }
   details.choix > summary .modifier::after { content: " ▾"; }
@@ -155,10 +161,10 @@
   .onglets button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   /* Analyses avancées : trois boutons côte à côte, sur le modèle des onglets principaux */
   .avancees { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 2px 0 10px; }
-  .avancees button { font: inherit; padding: 5px 4px 6px; border: 1px solid var(--trait); border-radius: 8px; background: #fff; color: #444; cursor: pointer; line-height: 1.2; text-align: center; }
+  .avancees button { font: inherit; padding: 5px 4px 6px; border: 1px solid #e4e2df; border-radius: 8px; background: #efeeec; color: #444; cursor: pointer; line-height: 1.2; text-align: center; }
   .avancees button b { display: block; font-size: 12.5px; font-weight: 600; }
   .avancees button small { display: block; font-size: 11px; margin-top: 1px; color: var(--gris); }
-  .avancees button:hover { border-color: var(--accent); color: var(--accent); }
+  .avancees button:hover { border-color: var(--accent); color: var(--accent); background: #f7f6f5; }
   .avancees button.actif { background: #f9ece7; border-color: var(--accent); color: var(--accent); }
   .avancees button.actif small { color: var(--accent); }
   .commandes { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
@@ -219,7 +225,7 @@
   <h1><a href="./" title="Revenir à la carte de départ, avec la sélection par défaut">Les injustices territoriales en France</a></h1>
   <div class="cherche"><input id="cherche" type="search" placeholder="Chercher une commune" autocomplete="off" spellcheck="false" aria-label="Chercher une commune"><ul id="propositions" hidden></ul></div>
   <span class="export">Exporter la carte : <button onclick="exporterCarte('png')">PNG</button> <button onclick="exporterCarte('pdf')">PDF</button></span>
-  <button id="b-partager" onclick="partager()" title="Copier le lien de cette carte, avec les indicateurs et l'échelle choisis">Partager</button>
+  <button id="b-partager" onclick="partager()" title="Partager cette carte (lien avec les indicateurs et l'échelle choisis)" aria-label="Partager cette carte"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg></button>
   <button id="b-methode" onclick="basculerMethode()">Méthode et sources</button>
   <button id="b-contact" onclick="ouvrirContact()">Proposer une amélioration</button>
 </header>
@@ -761,10 +767,10 @@ function changerMode(m) { mode = m; document.getElementById("fiche").style.displ
 let listeOuverte = false;
 function resumeSelection() {
   const n = [...coches].filter(id => indic(id) && indic(id).cumul).length, d = res ? res.dims.length : 0;
-  if (!n) return `<span class="ligne1"><b>Aucun indicateur coché</b></span><span class="ligne2">Choisissez au moins un indicateur pour calculer le score.</span>`;
+  if (!n) return `<span class="compteurs"><span class="compteur"><b>0</b><small>indicateur</small></span></span><span class="ligne2">Cochez au moins un indicateur pour calculer le score.</span>`;
   const defaut = D.indicateurs.filter(ind => ind.cumul && ind.defaut).map(ind => ind.id).sort().join() === [...coches].sort().join();
-  return `<span class="ligne1">Le score réunit <b>${n} indicateur${n > 1 ? "s" : ""}</b> dans <b>${d} dimension${d > 1 ? "s" : ""}</b></span>
-    <span class="ligne2">${defaut ? "Sélection par défaut. À vous de choisir ce qui relève de l'injustice." : "Votre sélection, différente de celle par défaut."}</span>`;
+  return `<span class="compteurs"><span class="compteur"><b>${n}</b><small>indicateur${n > 1 ? "s" : ""}</small></span><span class="compteur"><b>${d}</b><small>dimension${d > 1 ? "s" : ""}</small></span></span>
+    <span class="ligne2">${defaut ? "Sélection par défaut. À vous de choisir ce qui relève de l'injustice." : "Votre propre sélection."}</span>`;
 }
 function cocher(id, oui) { if (oui) coches.add(id); else coches.delete(id); mettreAJour(true); }
 // Choisir ce que montre la carte. Pour une dimension, seuls ses indicateurs restent cochés :
@@ -899,10 +905,10 @@ function panneau() {
   const onglets = `<div class="onglets">
       <button class="${mode === "cumul" ? "actif" : ""}" onclick="changerMode('cumul')"><b>Cumul</b><small>désavantages additionnés</small></button>
       <button class="${mode === "double" ? "actif" : ""}" onclick="changerMode('double')"><b>Double peine</b><small>défavorisés et exposés</small></button></div>
-    <p class="avance"><label><input type="checkbox" ${avance ? "checked" : ""} onchange="basculerAvance(this.checked)"> Analyses avancées</label></p>
+    <div class="bloc-avance ${avance ? "ouvert" : ""}"><p class="avance"><label><input type="checkbox" ${avance ? "checked" : ""} onchange="basculerAvance(this.checked)"> Analyses avancées</label></p>
       ${avance ? `<div class="avancees"><button class="${mode === "lisa" ? "actif" : ""}" onclick="changerMode('lisa')"><b>Concentrations</b><small>LISA</small></button>
       <button class="${mode === "liens" ? "actif" : ""}" onclick="changerMode('liens')"><b>Liens locaux</b><small>GWR</small></button>
-      <button class="${mode === "facteurs" ? "actif" : ""}" onclick="changerMode('facteurs')"><b>Facteurs</b><small>Shapley</small></button></div>` : ""}`;
+      <button class="${mode === "facteurs" ? "actif" : ""}" onclick="changerMode('facteurs')"><b>Facteurs</b><small>Shapley</small></button></div>` : ""}</div>`;
   const echelles = "";   // le choix de l'échelle est sur la carte (encart en haut à droite)
   if (mode === "liens") { document.getElementById("panneau").innerHTML = onglets + echelles + panneauLiens(); afficherResultats(); return; }
   if (mode === "lisa") { document.getElementById("panneau").innerHTML = onglets + echelles + panneauLisa(); afficherResultatsLisa(); return; }
