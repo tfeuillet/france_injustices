@@ -33,13 +33,20 @@
   #carte { position: absolute; inset: 0; background: #fafafa; }
   #encart { position: absolute; top: 12px; right: 10px; width: 246px; height: 190px; border: 1px solid #999; z-index: 500; background: #fafafa; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
   #encart .titre { position: absolute; top: 2px; left: 6px; z-index: 1000; font-size: 11px; background: rgba(255,255,255,.8); padding: 0 3px; pointer-events: none; }
-  #legende { position: absolute; right: 12px; bottom: 24px; z-index: 500; background: rgba(255,255,255,.93); padding: 8px 10px; border-radius: 4px; font-size: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.15); max-width: 250px; }
+  #legende { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); z-index: 500; background: rgba(255,255,255,.93); padding: 8px 10px; border-radius: 4px; font-size: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.15); max-width: 250px; }
   #legende .barre { display: flex; height: 12px; margin: 4px 0 2px; }
   #legende .barre span { flex: 1; }
   #legende .barre.grille { height: 22px; margin: 1px 0 3px; }
   #legende .barre.grille span { font-size: 10.5px; line-height: 22px; text-align: center; }
   table.croise td { padding: 3px 5px; }
-  #legende .bornes { display: flex; justify-content: space-between; color: var(--gris); }
+  #legende .bornes { display: flex; justify-content: space-between; gap: 8px; color: var(--gris); font-size: 11px; white-space: nowrap; }
+  #legende .lecture { font-size: 13px; font-weight: 600; color: #222; margin: 5px 0 2px; }
+  #legende details.calcul { margin: 2px 0; }
+  /* légende resserrée sur les écrans moyens, où la France touche presque le bord droit de la carte */
+  @media (min-width: 801px) and (max-width: 1399px) { #legende { max-width: 222px; } }
+  @media (min-width: 1400px) { #legende { max-width: 252px; } #legende .bornes { font-size: 12px; } }
+  #legende details.calcul summary { cursor: pointer; color: var(--accent); font-size: 12px; }
+  #legende details.calcul .petit { margin-top: 3px; }
   /* la fiche passe au-dessus du cartouche et de la légende ; trop longue, elle défile */
   #fiche { position: absolute; left: 56px; top: 12px; z-index: 600; background: rgba(255,255,255,.97); padding: 8px 10px; border-radius: 4px; font-size: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.15); max-width: 330px; max-height: calc(100% - 24px); overflow-y: auto; display: none; }
   #fiche.epinglee { box-shadow: 0 1px 6px rgba(0,0,0,.35); padding-right: 26px; }
@@ -53,13 +60,15 @@
   #bulle { position: fixed; z-index: 3200; max-width: min(320px, calc(100vw - 16px)); background: #fff; border: 1px solid #ccc; border-radius: 6px; box-shadow: 0 6px 20px rgba(0,0,0,.2); padding: 9px 26px 9px 11px; font-size: 13px; line-height: 1.42; }
   #bulle p { margin: 4px 0 6px; }
   #bulle .fermer { position: absolute; top: 2px; right: 5px; border: 0; background: none; font-size: 17px; cursor: pointer; color: #666; }
-  .echelles-carte { background: rgba(255,255,255,.95); border-radius: 8px; box-shadow: 0 1px 5px rgba(0,0,0,.22); padding: 6px 7px 7px; font-size: 12.5px; width: 248px; box-sizing: border-box; }
+  .echelles-carte { background: rgba(255,255,255,.95); border-radius: 8px; box-shadow: 0 1px 5px rgba(0,0,0,.22); padding: 6px 7px 7px; font-size: 11.5px; width: 250px; box-sizing: border-box; }
   .echelles-carte .titre { font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--gris); margin: 0 0 4px 2px; }
   .echelles-carte .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-  .echelles-carte button { font: inherit; padding: 4px 2px; border: 1px solid var(--trait); border-radius: 6px; background: #fff; color: #444; cursor: pointer; white-space: nowrap; }
+  .echelles-carte .case { position: relative; display: flex; }
+  .echelles-carte .case .terme { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); text-decoration: none; font-size: 12px; line-height: 1; color: var(--accent); }
+  .echelles-carte .case.info button { padding-right: 15px; }
+  .echelles-carte button { flex: 1; font: inherit; padding: 3px 2px; border: 1px solid var(--trait); border-radius: 6px; background: #fff; color: #444; cursor: pointer; white-space: nowrap; }
   .echelles-carte button:hover { border-color: var(--accent); color: var(--accent); }
   .echelles-carte button.actif { background: #f9ece7; border-color: var(--accent); color: var(--accent); font-weight: 600; }
-  .echelles-carte .question { font-size: 11.5px; margin: 5px 0 0 2px; color: var(--gris); }
   .repere { background: #222; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0,0,0,.4); }
   .cherche { position: relative; }
   .cherche input { font: inherit; font-size: 13.5px; width: 220px; padding: 5px 9px; border: 1px solid #bbb; border-radius: 4px; }
@@ -131,7 +140,7 @@
   details.choix > summary .compteurs { display: flex; gap: 18px; }
   details.choix > summary .compteur { display: flex; align-items: baseline; gap: 5px; }
   details.choix > summary .compteur b { font-size: 24px; line-height: 1; color: var(--accent); font-weight: 700; }
-  details.choix > summary .compteur small { font-size: 14px; color: var(--accent); font-weight: 700; }
+  details.choix > summary .compteur small { font-size: 14px; color: var(--accent); font-weight: 400; }
   details.choix > summary .ligne2 { display: block; font-size: 12px; color: var(--gris); margin-top: 5px; }
   details.choix > summary .modifier { background: #fff; color: var(--accent); border: 1.5px solid var(--accent); font-weight: 600; font-size: 14px; padding: 7px 11px; border-radius: 6px; text-align: center; transition: background .15s, color .15s; }
   details.choix > summary:hover .modifier, details.choix[open] > summary .modifier { background: var(--accent); color: #fff; }
@@ -153,9 +162,10 @@
   #explications a { color: inherit; text-decoration-color: var(--accent); text-underline-offset: 2px; }
   /* Cumul / Double peine : un sélecteur à deux segments, chacun avec une ligne qui dit ce qu'il montre */
   .onglets { display: flex; gap: 3px; margin: 4px 0 8px; padding: 3px; background: #f3efeb; border-radius: 9px; }
-  .onglets button { flex: 1; font: inherit; padding: 6px 6px 7px; border: 0; border-radius: 7px; background: none; cursor: pointer; color: #6b6460; text-align: center; line-height: 1.2; transition: background .15s, color .15s; }
+  .onglets button { flex: 1; display: flex; flex-direction: column; justify-content: flex-start; align-items: center; font: inherit; padding: 6px 6px 7px; border: 0; border-radius: 7px; background: none; cursor: pointer; color: #6b6460; text-align: center; line-height: 1.2; transition: background .15s, color .15s; }
   .onglets button b { display: block; font-size: 15.5px; font-weight: 700; }
-  .onglets button small { display: block; font-size: 11.75px; margin-top: 2px; color: inherit; opacity: .85; }
+  .nowrap { white-space: nowrap; }
+  .onglets button small { display: block; font-size: 11.75px; margin-top: 3px; line-height: 1.25; color: inherit; opacity: .85; }
   .onglets button:hover { color: #333; }
   .onglets button.actif { background: #fff; color: var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,.14); }
   .onglets button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -202,16 +212,18 @@
     aside { width: auto; border-left: none; padding: 8px 12px 30px; }
     #encart { width: 120px; height: 100px; right: 10px; }
     .echelles-carte { width: auto; padding: 4px; }
-    .echelles-carte:not(.ouvert) .titre, .echelles-carte:not(.ouvert) .question, .echelles-carte:not(.ouvert) .grille button:not(.actif) { display: none; }
+    .echelles-carte:not(.ouvert) .titre, .echelles-carte:not(.ouvert) .case:not(.actif), .echelles-carte:not(.ouvert) .case .terme { display: none; }
+    .echelles-carte:not(.ouvert) .case.info button { padding-right: 2px; }
     .echelles-carte:not(.ouvert) .grille { grid-template-columns: 1fr; }
     .echelles-carte .grille button.actif::after { content: " ▾"; }
-    .echelles-carte.ouvert { width: 248px; padding: 6px 7px 7px; }
+    .echelles-carte.ouvert { width: 250px; padding: 6px 7px 7px; }
     .echelles-carte.ouvert button { font-size: 12px; }
     .echelles-carte.ouvert .grille button.actif::after { content: ""; }
     #encart .titre { font-size: 9px; }
     #cartouche { display: none; }
-    #legende { right: 6px; bottom: 18px; padding: 4px 6px; font-size: 10.5px; max-width: 160px; }
-    #legende .petit, #legende p { display: none; }
+    #legende { top: auto; transform: none; right: 6px; bottom: 18px; padding: 4px 6px; font-size: 10.5px; max-width: 160px; }
+    #legende .petit, #legende p, #legende details { display: none; }
+    #legende .lecture { font-size: 11px; }
     #fiche { left: 6px; right: 6px; top: auto; bottom: 20px; max-width: none; max-height: 48%; overflow-y: auto; font-size: 11.5px; z-index: 900; background: #fff; }
     .seulement-mobile { display: block; }
     .vers-panneau { text-align: center; font-size: 12.5px; color: var(--gris); padding: 6px; border-bottom: 1px solid var(--trait); }
@@ -277,9 +289,9 @@ const FORMULAIRE = "https://formspree.io/f/xnpdyavp";
 // Dix classes de 10 % de la population, du plus favorable (vert) au plus défavorable (rouge)
 const COULEURS = ["#006837", "#1a9850", "#66bd63", "#a6d96a", "#d9ef8b", "#fee08b", "#fdae61", "#f46d43", "#d73027", "#a50026"];
 const MANQUE = "#d4d4d4";
-const CLE_CARTO = "";
+const CLE_CARTO = "cb1_5jh2_1_9261c78dea9c9e35a2ab399b";   // clé gratuite à demander sur https://carto.com/basemaps/apikey/ (sans compte) : elle active les noms des villes et le gris clair de CARTO
 let opacite = 1;   // opacité des communes, réglable sur la carte
-const CONTOUR = "#8a8a8a";   // contour gris des communes et des intercommunalités   // clé gratuite pour le fond CARTO (facultative, voir plus bas)
+const CONTOUR = "#8a8a8a";   // contour gris des communes et des intercommunalités
 const IDF = [[48.68, 2.08], [49.03, 2.63]];
 const dateFr = d => /^\d{4}-\d{2}-\d{2}/.test(d) ? d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(0, 4) + d.slice(10) : d;
 const lien = (url, texte) => `<a href="${url}" target="_blank" rel="noopener">${texte}</a>`;
@@ -506,8 +518,8 @@ function demarrer() {
     return div;
   } });
   new Retour().addTo(carte);
-  // Fonds de carte, au choix dans le sélecteur en haut à droite. Le Plan IGN (Géoplateforme, licence
-  // ouverte) est proposé par défaut ; le relief ombré et le gris clair viennent d'Esri, sans clé.
+  // Fonds de carte, au choix dans le sélecteur. Le relief nuancé d'Esri est proposé par défaut ; le Plan IGN
+  // (Géoplateforme, licence ouverte) reste au choix ; le gris clair vient de CARTO si une clé est renseignée, sinon d'Esri.
   // Les noms des villes sont une couche transparente posée au-dessus des communes.
   const osm = '© contributeurs <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
   const esri = service => `https://server.arcgisonline.com/ArcGIS/rest/services/${service}/MapServer/tile/{z}/{y}/{x}`;
@@ -517,16 +529,22 @@ function demarrer() {
   const fonds = {
     "Plan IGN": L.tileLayer(ign, { attribution: "Fond © IGN" + contours, maxZoom: 18 }),
     "Relief ombré": L.tileLayer(esri("Elevation/World_Hillshade"), { attribution: "Relief © Esri" + contours, maxZoom: 16 }),
+    "Relief nuancé": L.tileLayer(esri("World_Shaded_Relief"), { attribution: "Relief © Esri" + contours, maxNativeZoom: 13, maxZoom: 18 }),
     "Gris clair": CLE_CARTO
-      ? L.tileLayer("https://basemaps.cartocdn.com/rastertiles/light_nolabels/{z}/{x}/{y}{r}.png?key=" + CLE_CARTO, { attribution: `${osm}, © CARTO` + contours, maxZoom: 14 })
+      ? L.tileLayer("https://basemaps.cartocdn.com/rastertiles/light_nolabels/{z}/{x}/{y}.png?key=" + CLE_CARTO, { attribution: `${osm}, © CARTO` + contours, maxZoom: 14 })
       : L.tileLayer(esri("Canvas/World_Light_Gray_Base"), { attribution: `Fond © Esri, HERE, Garmin, ${osm}` + contours, maxZoom: 16 }),
     "Aucun": L.layerGroup()
   };
-  fonds["Plan IGN"].addTo(carte);
+  fonds["Relief nuancé"].addTo(carte);   // fond par défaut : sans routes, les routes orange du plan IGN se confondaient avec les teintes
   carte.createPane("etiquettes");
   carte.getPane("etiquettes").style.zIndex = 450;            // au-dessus des communes (400), sous les infobulles
   carte.getPane("etiquettes").style.pointerEvents = "none";   // les clics passent aux communes
-  const noms = L.tileLayer(esri("Canvas/World_Light_Gray_Reference"), { pane: "etiquettes", attribution: "Noms © Esri", maxZoom: 16 }).addTo(carte);
+  // Noms des villes : ceux de CARTO (dans la langue du pays) si une clé est renseignée, sinon ceux d'Esri,
+  // en anglais hors de France (Brussels, Munich), que l'on ne coche donc pas d'emblée.
+  const noms = CLE_CARTO
+    ? L.tileLayer("https://basemaps.cartocdn.com/rastertiles/light_only_labels/{z}/{x}/{y}.png?key=" + CLE_CARTO, { pane: "etiquettes", attribution: `Noms ${osm}, © CARTO`, maxZoom: 18 })
+    : L.tileLayer(esri("Canvas/World_Light_Gray_Reference"), { pane: "etiquettes", attribution: "Noms © Esri", maxZoom: 16 });
+  if (CLE_CARTO) noms.addTo(carte);
   const couchesFond = L.control.layers(fonds, { "Noms des villes": noms }, { position: "topleft" }).addTo(carte);
   // Opacité des communes, dans le menu des fonds : en dessous de 100 %, le fond transparaît (le relief, par exemple)
   const reglage = L.DomUtil.create("div", "opacite");
@@ -618,14 +636,32 @@ function brancherEchelles() {
   } });
   boiteEchelles = new Echelles().addTo(carte).getContainer();
 }
+// La légende se tient au milieu à droite de la carte (Suisse, Autriche), sauf si l'encart de Paris
+// descend jusque-là : elle se range alors juste dessous. Sur téléphone, elle reste en bas à droite.
+function placerLegende() {
+  const L_ = document.getElementById("legende"), e = document.getElementById("encart"), z = document.getElementById("carte");
+  if (!L_ || !z) return;
+  L_.style.top = ""; L_.style.transform = "";
+  if (matchMedia("(max-width: 800px)").matches || !e || !e.offsetParent) return;
+  const r = L_.getBoundingClientRect(), b = e.getBoundingClientRect().bottom + 8;
+  if (r.top < b) { L_.style.top = Math.round(b - z.getBoundingClientRect().top) + "px"; L_.style.transform = "none"; }
+}
+if (window.ResizeObserver) addEventListener("DOMContentLoaded", () => {
+  const o = new ResizeObserver(placerLegende);
+  ["legende", "encart", "carte"].forEach(id => { const el = document.getElementById(id); if (el) o.observe(el); });
+});
 function majEchelles() {
   if (!boiteEchelles) return;
-  boiteEchelles.innerHTML = `<div class="grille">${niveauxDispo().map(n =>
-    `<button data-n="${n}" class="${n === echelle ? "actif" : ""}" aria-pressed="${n === echelle}">${NIVEAUX[n].titre}</button>`).join("")}</div>`
-    + (QUESTION_NIVEAU[echelle] ? `<div class="question">${terme(echelle, QUESTION_NIVEAU[echelle])}</div>` : "");
+  // le ⓘ de l'échelle active ouvre sa définition (« Qu'est-ce qu'un bassin de vie ? »)
+  boiteEchelles.innerHTML = `<div class="grille">${niveauxDispo().map(n => {
+    const actif = n === echelle, info = actif && QUESTION_NIVEAU[n];
+    return `<div class="case${actif ? " actif" : ""}${info ? " info" : ""}"><button data-n="${n}" class="${actif ? "actif" : ""}" aria-pressed="${actif}">${NIVEAUX[n].titre}</button>`
+      + (info ? `<span class="terme" data-g="${n}" tabindex="0" role="button" title="${QUESTION_NIVEAU[n]}" aria-label="${QUESTION_NIVEAU[n]}">ⓘ</span>` : "") + `</div>`;
+  }).join("")}</div>`;
   // l'encart de Paris, quand il est affiché, se range sous le sélecteur
   const r = boiteEchelles.getBoundingClientRect(), z = document.getElementById("carte").getBoundingClientRect();
   document.getElementById("encart").style.top = Math.round(r.bottom - z.top + 8) + "px";
+  placerLegende();
 }
 
 // ---------- Calcul et dessin ----------
@@ -903,8 +939,8 @@ function panneau() {
   const cases = casesDe(false), supplementaires = casesDe(true);
   const suppCoche = D.indicateurs.some(ind => ind.supplementaire && coches.has(ind.id));
   const onglets = `<div class="onglets">
-      <button class="${mode === "cumul" ? "actif" : ""}" onclick="changerMode('cumul')"><b>Cumul</b><small>Désavantages additionnés</small></button>
-      <button class="${mode === "double" ? "actif" : ""}" onclick="changerMode('double')"><b>Double peine</b><small>Défavorisés et exposés</small></button></div>
+      <button class="${mode === "cumul" ? "actif" : ""}" onclick="changerMode('cumul')"><b>Cumul</b><small>Où les désavantages se <span class="nowrap">cumulent-ils&nbsp;?</span></small></button>
+      <button class="${mode === "double" ? "actif" : ""}" onclick="changerMode('double')"><b>Double peine</b><small>Où défavorisation sociale et exposition se <span class="nowrap">superposent-elles&nbsp;?</span></small></button></div>
     <div class="bloc-avance ${avance ? "ouvert" : ""}"><p class="avance"><label><input type="checkbox" ${avance ? "checked" : ""} onchange="basculerAvance(this.checked)"> Analyses avancées</label></p>
       ${avance ? `<div class="avancees"><button class="${mode === "lisa" ? "actif" : ""}" onclick="changerMode('lisa')"><b>Concentrations</b><small>LISA</small></button>
       <button class="${mode === "liens" ? "actif" : ""}" onclick="changerMode('liens')"><b>Liens locaux</b><small>GWR</small></button>
@@ -1127,7 +1163,7 @@ function grandesVilles(nombre = nombreVilles) {
   return [...groupes.values()].sort((a, b) => b.pop - a.pop).slice(0, nombre)
     .map(g => ({ ...g, v: g.w > 0 ? g.s / g.w : NaN })).sort((a, b) => (Number.isNaN(a.v) ? 2 : a.v) - (Number.isNaN(b.v) ? 2 : b.v));
 }
-const titreVilles = k => echelle === "commune" ? `Les ${k} plus grandes villes` : `Les ${k} ${N().des} les plus ${accorde("peuplés", "peuplées")}`;
+const titreVilles = k => echelle === "commune" ? `Classement des ${k} plus grandes villes` : `Classement des ${k} ${N().des} les plus ${accorde("peuplés", "peuplées")}`;
 function formatVilles() {
   const compte = vue === "compte", n = res.dims.length;
   return { valeur: v => Number.isNaN(v) ? "–" : compte ? `${nb(v, 1)} sur ${n}` : nb(100 * v),
@@ -2523,7 +2559,9 @@ function legende() {
     bornes = `<span>${q(0.1)}</span><span>${q(0.5)}</span><span>${q(0.9)}</span>`;
   }
   L_.innerHTML = `<b>${titre}</b><div class="barre">${COULEURS.map(c => `<span style="background:${c}"></span>`).join("")}</div>
-    <div class="bornes">${bornes}</div><div class="petit">${note}Chaque couleur réunit 10 % de la population. Gris : non renseigné.</div>`;
+    <div class="bornes">${bornes}</div><div class="lecture">Chaque couleur regroupe 10 % de la population.</div>
+    ${note ? `<details class="calcul"><summary>${vue === "score" ? "Comment le score est-il calculé&nbsp;?" : "Comment cette dimension est-elle calculée&nbsp;?"}</summary><div class="petit">${note.trim()}</div></details>` : ""}
+    <div class="petit">Gris : non renseigné.</div>`;
 }
 // L'IFT d'Adonis entre-t-il dans la carte affichée ? Il faut alors la mention et le logo de Solagro.
 function utiliseIft() {

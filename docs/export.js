@@ -88,7 +88,9 @@ function dessinerLegende(ctx, x, y, largeur) {
       const s = el.querySelector("span[style*='background']");
       ctx.fillStyle = getComputedStyle(s).backgroundColor; ctx.fillRect(x, y + 12, 34, 30);
       ctx.font = `32px ${police}`; ctx.fillStyle = "#222"; y = ecrire(ctx, el.textContent.trim(), x + 48, y + 38, largeur - 48, 38) + 4;
-    } else { ctx.font = `28px ${police}`; ctx.fillStyle = "#666"; y = ecrire(ctx, el.textContent.trim(), x, y + 36, largeur, 34) + 4; }
+    } else if (el.classList.contains("lecture")) { ctx.font = `600 32px ${police}`; ctx.fillStyle = "#222"; y = ecrire(ctx, el.textContent.trim(), x, y + 40, largeur, 38) + 4; }
+    else if (el.tagName === "DETAILS") { const t = el.querySelector(".petit"); if (t) { ctx.font = `28px ${police}`; ctx.fillStyle = "#666"; y = ecrire(ctx, t.textContent.trim(), x, y + 36, largeur, 34) + 4; } }
+    else { ctx.font = `28px ${police}`; ctx.fillStyle = "#666"; y = ecrire(ctx, el.textContent.trim(), x, y + 36, largeur, 34) + 4; }
   }
   return y;
 }
@@ -128,7 +130,7 @@ async function exporterCarte(format) {
     ctx.fillStyle = "#8c3b1c"; ctx.font = `600 30px ${police}`;
     yl = ecrire(ctx, v.titre.toUpperCase(), xc, yl + 70, colonne, 38);
     ctx.fillStyle = "#666"; ctx.font = `26px ${police}`;
-    yl = ecrire(ctx, "Classement, " + v.note, xc, yl + 6, colonne, 32);
+    yl = ecrire(ctx, v.note.charAt(0).toUpperCase() + v.note.slice(1), xc, yl + 6, colonne, 32);
     yl += 14;
     v.lignes.forEach((l, k) => {
       const y = yl + 42 * k + 30;
