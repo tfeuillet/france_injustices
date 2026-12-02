@@ -212,6 +212,7 @@
     aside { width: auto; border-left: none; padding: 8px 12px 30px; }
     #encart { width: 120px; height: 100px; right: 10px; }
     .echelles-carte { width: auto; padding: 4px; }
+    .echelles-carte:not(.ouvert) { padding: 6px 8px; }
     .echelles-carte:not(.ouvert) .titre, .echelles-carte:not(.ouvert) .case:not(.actif), .echelles-carte:not(.ouvert) .case .terme { display: none; }
     .echelles-carte:not(.ouvert) .case.info button { padding-right: 2px; }
     .echelles-carte:not(.ouvert) .grille { grid-template-columns: 1fr; }
@@ -221,9 +222,14 @@
     .echelles-carte.ouvert .grille button.actif::after { content: ""; }
     #encart .titre { font-size: 9px; }
     #cartouche { display: none; }
-    #legende { top: auto; transform: none; right: 6px; bottom: 18px; padding: 4px 6px; font-size: 10.5px; max-width: 160px; }
+    /* sur téléphone, la légende va en bas à gauche (sur l'Espagne), au-dessus du bandeau des sources */
+    #legende { top: auto; transform: none; left: 6px; right: auto; bottom: 40px; padding: 4px 6px; font-size: 9.5px; max-width: 140px; line-height: 1.25; }
+    #legende b { font-size: 9.5px; line-height: 1.2; display: block; }
+    #legende .barre { height: 8px; margin: 3px 0 1px; }
+    #legende .bornes { font-size: 8.5px; gap: 6px; white-space: normal; line-height: 1.15; }
+    #legende .bornes > :last-child { text-align: right; }
     #legende .petit, #legende p, #legende details { display: none; }
-    #legende .lecture { font-size: 11px; }
+    #legende .lecture { font-size: 9.5px; font-weight: 600; margin: 3px 0 0; line-height: 1.25; }
     #fiche { left: 6px; right: 6px; top: auto; bottom: 20px; max-width: none; max-height: 48%; overflow-y: auto; font-size: 11.5px; z-index: 900; background: #fff; }
     .seulement-mobile { display: block; }
     .vers-panneau { text-align: center; font-size: 12.5px; color: var(--gris); padding: 6px; border-bottom: 1px solid var(--trait); }
@@ -507,7 +513,7 @@ function demarrer() {
   if (geo.bv) echelle = "bv";   // niveau par défaut : bassins de vie, s'ils figurent dans les données
   lireAdresse();
   const options = { renderer: L.canvas({ padding: 0.3 }), zoomSnap: 0.25, preferCanvas: true };
-  const FRANCE = [[41.3, -5.2], [51.15, 9.6]];
+  const FRANCE = EMPRISE_FRANCE;
   carte = L.map("carte", options).fitBounds(FRANCE);
   // bouton sous le zoom : revenir à la France entière
   const Retour = L.Control.extend({ options: { position: "topleft" }, onAdd() {
@@ -636,19 +642,42 @@ function brancherEchelles() {
   } });
   boiteEchelles = new Echelles().addTo(carte).getContainer();
 }
-// La légende se tient au milieu à droite de la carte (Suisse, Autriche), sauf si l'encart de Paris
-// descend jusque-là : elle se range alors juste dessous. Sur téléphone, elle reste en bas à droite.
+// La légende se tient au milieu à droite de la carte, juste à l'est de la frontière (Suisse), quelle que soit
+// la largeur de l'écran ; si la place manque, elle se colle au bord droit. Si l'encart de Paris descend
+// jusque-là, elle se range dessous. Sur téléphone, elle va en bas à gauche, au-dessus du bandeau des sources.
+const EMPRISE_FRANCE = [[41.3, -5.2], [51.15, 9.6]];
+// frontière orientale, du nord au sud, Corse comprise (latitude, longitude)
+const FRONTIERE_EST = [[49.0, 8.2], [48.6, 7.8], [48.0, 7.6], [47.6, 7.6], [47.5, 7.0], [46.6, 6.4], [46.4, 6.8], [45.9, 7.0],
+  [45.6, 7.1], [45.1, 7.1], [44.7, 6.9], [44.4, 6.9], [44.1, 7.7], [43.8, 7.5], [43.0, 9.5], [41.4, 9.3]];
+function ancrerLegende(L_) {
+  if (typeof carte === "undefined" || !carte || !carte.getSize) return;
+  // position de la frontière dans la vue d'ensemble (celle du bouton ⌂), même si l'on a zoomé depuis
+  const t = carte.getSize(), zm = carte.getBoundsZoom(EMPRISE_FRANCE);
+  const o = carte.project(EMPRISE_FRANCE[0], zm).add(carte.project(EMPRISE_FRANCE[1], zm)).divideBy(2);
+  const px = ll => carte.project(ll, zm).subtract(o).add(t.divideBy(2));
+  const h = L_.offsetHeight, w = L_.offsetWidth, haut = (t.y - h) / 2;
+  const xs = FRONTIERE_EST.map(px).filter(p => p.y > haut - 30 && p.y < haut + h + 30).map(p => p.x);
+  const gauche = Math.round((xs.length ? Math.max(...xs) : px([46.5, 7.1]).x) + 24);
+  if (gauche + w <= t.x - 12) { L_.style.left = gauche + "px"; L_.style.right = "auto"; }
+}
 function placerLegende() {
   const L_ = document.getElementById("legende"), e = document.getElementById("encart"), z = document.getElementById("carte");
   if (!L_ || !z) return;
-  L_.style.top = ""; L_.style.transform = "";
-  if (matchMedia("(max-width: 800px)").matches || !e || !e.offsetParent) return;
-  const r = L_.getBoundingClientRect(), b = e.getBoundingClientRect().bottom + 8;
-  if (r.top < b) { L_.style.top = Math.round(b - z.getBoundingClientRect().top) + "px"; L_.style.transform = "none"; }
+  L_.style.top = ""; L_.style.transform = ""; L_.style.bottom = ""; L_.style.left = ""; L_.style.right = "";
+  if (matchMedia("(max-width: 800px)").matches) {
+    const a = document.querySelector("#carte .leaflet-control-attribution");
+    if (a) L_.style.bottom = (a.offsetHeight + 6) + "px";
+    return;
+  }
+  ancrerLegende(L_);
+  if (!e || !e.offsetParent) return;
+  const r = L_.getBoundingClientRect(), re = e.getBoundingClientRect(), b = re.bottom + 8;
+  if (r.top < b && r.right > re.left) { L_.style.top = Math.round(b - z.getBoundingClientRect().top) + "px"; L_.style.transform = "none"; }
 }
 if (window.ResizeObserver) addEventListener("DOMContentLoaded", () => {
   const o = new ResizeObserver(placerLegende);
   ["legende", "encart", "carte"].forEach(id => { const el = document.getElementById(id); if (el) o.observe(el); });
+  setTimeout(() => { const a = document.querySelector("#carte .leaflet-control-attribution"); if (a) o.observe(a); }, 0);
 });
 function majEchelles() {
   if (!boiteEchelles) return;
