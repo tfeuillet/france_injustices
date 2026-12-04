@@ -43,6 +43,8 @@
   #legende .lecture { font-size: 13px; font-weight: 600; color: #222; margin: 5px 0 2px; }
   #legende details.calcul { margin: 2px 0; }
   /* légende resserrée sur les écrans moyens, où la France touche presque le bord droit de la carte */
+  @media (min-width: 801px) { #legende { cursor: move; } #legende details, #legende summary { cursor: pointer; } }
+  body.glisse, body.glisse * { cursor: move !important; user-select: none; }
   @media (min-width: 801px) and (max-width: 1399px) { #legende { max-width: 222px; } }
   @media (min-width: 1400px) { #legende { max-width: 252px; } #legende .bornes { font-size: 12px; } }
   #legende details.calcul summary { cursor: pointer; color: var(--accent); font-size: 12px; }
@@ -53,6 +55,9 @@
   #fiche .visage { float: right; margin: -2px 0 2px 6px; cursor: help; }
   #fiche .jauge { float: right; position: relative; width: 72px; height: 9px; margin: 4px 2px 2px 12px; border-radius: 5px; cursor: help; }
   #fiche .jauge i { position: absolute; top: -4px; width: 4px; height: 17px; background: #222; border: 1px solid #fff; border-radius: 2px; transform: translateX(-50%); }
+  #choix-export { position: fixed; z-index: 3200; background: #fff; border: 1px solid #ddd; border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,.15); padding: 6px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+  #choix-export button { text-align: left; padding: 6px 10px; border: 0; background: none; border-radius: 4px; cursor: pointer; font: inherit; }
+  #choix-export button:hover, #choix-export button:focus { background: #f3ece6; color: var(--accent); }
   #message { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 3300; max-width: min(460px, calc(100vw - 24px)); background: #333; color: #fff; padding: 9px 14px; border-radius: 6px; font-size: 13.5px; line-height: 1.4; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
   #message input { width: 100%; margin-top: 6px; font: inherit; font-size: 12.5px; padding: 4px 6px; border: 0; border-radius: 3px; }
   .terme { text-decoration: underline dotted; text-decoration-color: var(--accent); text-underline-offset: 3px; cursor: help; }
@@ -242,7 +247,7 @@
 <header>
   <h1><a href="./" title="Revenir à la carte de départ, avec la sélection par défaut">Les injustices territoriales en France</a></h1>
   <div class="cherche"><input id="cherche" type="search" placeholder="Chercher une commune" autocomplete="off" spellcheck="false" aria-label="Chercher une commune"><ul id="propositions" hidden></ul></div>
-  <span class="export">Exporter la carte : <button onclick="exporterCarte('png')">PNG</button> <button onclick="exporterCarte('pdf')">PDF</button></span>
+  <span class="export">Exporter : <button onclick="demanderExport('png', this)" title="La carte en image">PNG</button> <button onclick="demanderExport('pdf', this)" title="La carte en PDF">PDF</button> <button onclick="exporterCSV()" title="Les rangs de chaque territoire, en tableau">CSV</button></span>
   <button id="b-partager" onclick="partager()" title="Partager cette carte (lien avec les indicateurs et l'échelle choisis)" aria-label="Partager cette carte"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg></button>
   <button id="b-methode" onclick="basculerMethode()">Méthode et sources</button>
   <button id="b-contact" onclick="ouvrirContact()">Proposer une amélioration</button>
@@ -578,6 +583,7 @@ function demarrer() {
   }).catch(() => {});
   for (const nom in couches) if (!nom.startsWith("commune")) brancherCouche(nom);   // les communes sont branchées à leur construction
   carte.on("click", liberer); encart.on("click", liberer);
+  carte.on("moveend", placerLegende);   // la légende suit : près de la frontière en vue d'ensemble, au bord droit sinon
   L.DomEvent.disableClickPropagation(document.getElementById("fiche"));
   L.DomEvent.disableScrollPropagation(document.getElementById("fiche"));
   document.getElementById("chargement").style.display = "none";
@@ -660,6 +666,17 @@ function ancrerLegende(L_) {
   const gauche = Math.round((xs.length ? Math.max(...xs) : px([46.5, 7.1]).x) + 24);
   if (gauche + w <= t.x - 12) { L_.style.left = gauche + "px"; L_.style.right = "auto"; }
 }
+// La carte est-elle sur sa vue d'ensemble (celle du bouton ⌂) ? Sinon, la légende retourne au bord droit,
+// pour ne pas rester au milieu de ce qu'on regarde.
+function vueEnsemble() {
+  if (typeof carte === "undefined" || !carte || !carte.getZoom) return true;
+  const zm = carte.getBoundsZoom(EMPRISE_FRANCE);
+  if (carte.getZoom() > zm + 0.01) return false;
+  const z = carte.getZoom(), o = carte.project(EMPRISE_FRANCE[0], z).add(carte.project(EMPRISE_FRANCE[1], z)).divideBy(2);
+  return o.distanceTo(carte.project(carte.getCenter(), z)) < 60;
+}
+// position choisie à la main (glisser la légende) ; un double-clic sur la légende la remet en place
+let legendeManuelle = null;
 function placerLegende() {
   const L_ = document.getElementById("legende"), e = document.getElementById("encart"), z = document.getElementById("carte");
   if (!L_ || !z) return;
@@ -669,11 +686,33 @@ function placerLegende() {
     if (a) L_.style.bottom = (a.offsetHeight + 6) + "px";
     return;
   }
-  ancrerLegende(L_);
+  if (legendeManuelle) {
+    const t = z.getBoundingClientRect();
+    L_.style.left = Math.max(0, Math.min(legendeManuelle.x, t.width - L_.offsetWidth)) + "px";
+    L_.style.top = Math.max(0, Math.min(legendeManuelle.y, t.height - L_.offsetHeight)) + "px";
+    L_.style.right = "auto"; L_.style.transform = "none";
+    return;
+  }
+  if (vueEnsemble()) ancrerLegende(L_);
   if (!e || !e.offsetParent) return;
   const r = L_.getBoundingClientRect(), re = e.getBoundingClientRect(), b = re.bottom + 8;
   if (r.top < b && r.right > re.left) { L_.style.top = Math.round(b - z.getBoundingClientRect().top) + "px"; L_.style.transform = "none"; }
 }
+addEventListener("DOMContentLoaded", () => {
+  const L_ = document.getElementById("legende"); if (!L_) return;
+  L_.title = "Glisser pour déplacer la légende, double-cliquer pour la remettre en place";
+  L_.addEventListener("mousedown", ev => {
+    if (ev.button !== 0 || ev.target.closest("details, summary, a, button, input, select, .terme")) return;
+    const z = document.getElementById("carte").getBoundingClientRect(), r = L_.getBoundingClientRect();
+    const dx = ev.clientX - r.left, dy = ev.clientY - r.top;
+    const bouger = m => { legendeManuelle = { x: m.clientX - z.left - dx, y: m.clientY - z.top - dy }; placerLegende(); };
+    const lacher = () => { removeEventListener("mousemove", bouger); removeEventListener("mouseup", lacher); document.body.classList.remove("glisse"); };
+    addEventListener("mousemove", bouger); addEventListener("mouseup", lacher);
+    document.body.classList.add("glisse"); ev.preventDefault(); ev.stopPropagation();
+  });
+  L_.addEventListener("dblclick", ev => { ev.stopPropagation(); legendeManuelle = null; placerLegende(); });
+  L.DomEvent.disableClickPropagation(L_); L.DomEvent.disableScrollPropagation(L_);
+});
 if (window.ResizeObserver) addEventListener("DOMContentLoaded", () => {
   const o = new ResizeObserver(placerLegende);
   ["legende", "encart", "carte"].forEach(id => { const el = document.getElementById(id); if (el) o.observe(el); });
@@ -1175,9 +1214,10 @@ function grapheCumul() {
 // Pour la carte affichée. À l'échelle des communes, Paris, Lyon et Marseille regroupent leurs
 // arrondissements (moyenne de leurs rangs, pondérée par la population).
 let nombreVilles = 30;
-function grandesVilles(nombre = nombreVilles) {
+function grandesVilles(nombre = nombreVilles, garder = null) {
   const serie = serieCumul(), groupes = new Map();
   for (let i = 0; i < U.n; i++) {
+    if (garder && !garder(i)) continue;
     let cle = U.code[i], nom = U.nom[i];
     if (echelle === "commune") {
       if (/^751(0[1-9]|1[0-9]|20)$/.test(cle)) { cle = "75056"; nom = "Paris"; }
@@ -1199,11 +1239,18 @@ function formatVilles() {
            teinte: v => compte ? (Number.isNaN(v) ? MANQUE : COULEURS[Math.round(9 * v / Math.max(1, n))]) : couleur(v) };
 }
 // Pour l'export : les dix plus grandes villes, classées (onglet Cumul seulement)
-function villesExport() {
+// dansVue : seulement les territoires dont le centre est dans le cadre de la carte à l'écran (export de la vue)
+function villesExport(dansVue = false) {
   if (mode !== "cumul" || !U) return null;
+  let garder = null;
+  if (dansVue && couches[echelle]) {
+    const b = carte.getBounds(), dedans = new Set();
+    couches[echelle].eachLayer(l => { if (l.indice !== undefined && l.getBounds && b.contains(l.getBounds().getCenter())) dedans.add(l.indice); });
+    garder = i => dedans.has(i);
+  }
   const { valeur, teinte } = formatVilles();
-  return { titre: titreVilles(10), note: vue === "compte" ? "nombre moyen de dimensions défavorables" : "rang de 0 (le plus favorisé) à 100 (le plus désavantagé)",
-           lignes: grandesVilles(10).map(g => ({ nom: g.nom, couleur: teinte(g.v), valeur: valeur(g.v) })) };
+  return { titre: titreVilles(10) + (dansVue ? " de la carte" : ""), note: vue === "compte" ? "nombre moyen de dimensions défavorables" : "rang de 0 (le moins désavantagé) à 100 (le plus désavantagé)",
+           lignes: grandesVilles(10, garder).map(g => ({ nom: g.nom, couleur: teinte(g.v), valeur: valeur(g.v) })) };
 }
 function afficherVilles() {
   const e = document.getElementById("villes"), t = document.getElementById("titre-villes");
@@ -2545,6 +2592,64 @@ function legendeFacteurs(L_) {
 }
 
 // ---------- Légende et cartouche ----------
+// ---------- Export de la carte : toute la France ou la vue affichée ----------
+// En vue d'ensemble, pas de question. Après un zoom ou un déplacement, on propose les deux cadrages.
+function demanderExport(format, bouton) {
+  fermerChoixExport();
+  if (vueEnsemble()) { exporterCarte(format, "france"); return; }
+  const m = document.createElement("div");
+  m.id = "choix-export";
+  m.innerHTML = `<button data-c="france">Toute la France métropolitaine</button><button data-c="vue">La vue affichée</button>`;
+  document.body.appendChild(m);
+  const r = bouton.getBoundingClientRect();
+  m.style.top = (r.bottom + 6) + "px";
+  m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + "px";
+  m.addEventListener("click", ev => { const b = ev.target.closest("button"); if (!b) return; fermerChoixExport(); exporterCarte(format, b.dataset.c); });
+  m.querySelector("button").focus();
+  setTimeout(() => { addEventListener("click", fermerHors, true); addEventListener("keydown", fermerEchap); }, 0);
+}
+function fermerHors(ev) { if (!ev.target.closest("#choix-export")) fermerChoixExport(); }
+function fermerEchap(ev) { if (ev.key === "Escape") fermerChoixExport(); }
+function fermerChoixExport() {
+  const m = document.getElementById("choix-export"); if (m) m.remove();
+  removeEventListener("click", fermerHors, true); removeEventListener("keydown", fermerEchap);
+}
+
+// ---------- Export des rangs en CSV ----------
+// Un tableau par territoire de l'échelle affichée : le score et les rangs (de 0 à 100) des dimensions et des
+// indicateurs cochés, ou pour la Double peine les deux rangs et la classe. Seulement des rangs, jamais les
+// valeurs brutes. Les indicateurs diffusés sous condition de leur producteur n'y figurent jamais seuls.
+const RESTREINTS = new Set(["ift"]);
+function exporterCSV() {
+  const r100 = v => Number.isFinite(v) ? (100 * v).toFixed(1).replace(".", ",") : "";
+  const champ = x => /[;"\n]/.test(String(x)) ? '"' + String(x).replace(/"/g, '""') + '"' : String(x);
+  let entetes = ["code", "nom", "population"], colonnes = [];
+  if (mode === "double") {
+    const c = classesDouble(), noms = ["ni l'un ni l'autre", "exposé seulement", "défavorisé seulement", "double peine"];
+    const nomVar = id => id === "score" ? "score de cumul" : indic(id).nom;
+    entetes.push(`rang ${nomVar(dp.s)}`, `rang ${nomVar(dp.e)}`, `classe (seuil : ${seuilDP()[1]})`);
+    colonnes = [rangVar(dp.s), rangVar(dp.e)].map(v => i => r100(v[i]));
+    colonnes.push(i => c[i] < 0 ? "" : noms[c[i]]);
+  } else {
+    entetes.push("score de cumul (rang)");
+    colonnes.push(i => r100(res.score[i]));
+    for (const d of res.dims) { entetes.push(`rang ${d.nom}`); colonnes.push(i => r100(res.rangDim[d.id][i])); }
+    for (const ind of res.actifs) {
+      if (RESTREINTS.has(ind.id)) continue;
+      entetes.push(`rang ${ind.nom}`); colonnes.push(i => r100(res.rangs[ind.id][i]));
+    }
+  }
+  const lignes = [entetes.map(champ).join(";")];
+  for (let i = 0; i < U.n; i++) lignes.push([U.code[i], U.nom[i], Math.round(U.pop[i] || 0), ...colonnes.map(f => f(i))].map(champ).join(";"));
+  // BOM : Excel lit alors les accents ; point-virgule et virgule décimale, à la française
+  const blob = new Blob(["\ufeff" + lignes.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `injustices_${mode === "double" ? "double_peine" : "cumul"}_${echelle}_${D.date}.csv`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  montrerMessage(`Tableau téléchargé : ${nb(U.n)} ${N().des}, rangs de 0 (le moins désavantagé) à 100 (le plus désavantagé).`, 4000);
+}
+
 function legende() {
   const L_ = document.getElementById("legende");
   if (mode === "liens") {

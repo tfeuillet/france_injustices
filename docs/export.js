@@ -17,9 +17,10 @@ const EXPORT = { L: 3300, H: 2334, marge: 70 };
 // Projection de Mercator, comme la carte à l'écran
 const merc = (lon, lat) => [lon * Math.PI / 180, Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360))];
 
-function cadreur(bbox, x, y, l, h) {
+// enHaut : la carte est calée en haut du cadre (export de la vue, alignée sur la légende) au lieu d'y être centrée
+function cadreur(bbox, x, y, l, h, enHaut = false) {
   const [a0, b0] = merc(bbox[0], bbox[1]), [a1, b1] = merc(bbox[2], bbox[3]);
-  const e = Math.min(l / (a1 - a0), h / (b1 - b0)), dx = x + (l - e * (a1 - a0)) / 2, dy = y + (h - e * (b1 - b0)) / 2;
+  const e = Math.min(l / (a1 - a0), h / (b1 - b0)), dx = enHaut ? x : x + (l - e * (a1 - a0)) / 2, dy = enHaut ? y : y + (h - e * (b1 - b0)) / 2;
   return (lon, lat) => { const [a, b] = merc(lon, lat); return [dx + e * (a - a0), dy + e * (b1 - b)]; };
 }
 
@@ -49,6 +50,22 @@ function bboxDe(features) {
   return b;
 }
 
+// Barre d'échelle, calculée à la latitude du centre de la carte (en Mercator, l'échelle varie un peu
+// du nord au sud de la France). Longueur ronde (1, 2 ou 5 × 10^n km) d'environ 350 pixels.
+function barreEchelle(ctx, proj, bbox, x, y, police, fond) {
+  const lat = (bbox[1] + bbox[3]) / 2, lon = (bbox[0] + bbox[2]) / 2;
+  const pxParDegre = proj(lon + 0.5, lat)[0] - proj(lon - 0.5, lat)[0];
+  const kmParPx = 111.32 * Math.cos(lat * Math.PI / 180) / pxParDegre;
+  const cible = 350 * kmParPx, p = Math.pow(10, Math.floor(Math.log10(cible)));
+  const km = [5, 2, 1].map(k => k * p).find(k => k <= cible) || p, l = km / kmParPx;
+  if (fond) { ctx.fillStyle = "rgba(255,255,255,0.85)"; ctx.fillRect(x - 14, y - 54, l + 150, 72); }
+  ctx.fillStyle = "#222"; ctx.fillRect(x, y - 10, l / 2, 10);
+  ctx.fillStyle = "#fff"; ctx.fillRect(x + l / 2, y - 10, l / 2, 10);
+  ctx.strokeStyle = "#222"; ctx.lineWidth = 2; ctx.strokeRect(x, y - 10, l, 10);
+  ctx.font = `26px ${police}`; ctx.fillStyle = "#222";
+  ctx.fillText("0", x - 6, y - 20);
+  ctx.fillText(`${km.toLocaleString("fr-FR")} km`, x + l - 10, y - 20);
+}
 // Texte sur plusieurs lignes, coupé à la largeur donnée ; renvoie l'ordonnée suivante
 // hauteur qu'occuperait un texte, sans l'écrire
 function hauteurTexte(ctx, texte, largeur, interligne) {
@@ -95,7 +112,8 @@ function dessinerLegende(ctx, x, y, largeur) {
   return y;
 }
 
-async function exporterCarte(format) {
+async function exporterCarte(format, cadre = "france") {
+  const vueSeule = cadre === "vue";
   const { L: W, H, marge } = EXPORT, police = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const ctx = cv.getContext("2d");
@@ -103,6 +121,7 @@ async function exporterCarte(format) {
   // titre et précisions, repris du cartouche
   const lignes = texteCartouche();
   const pied = lignes.slice(-3), details = lignes.slice(1, -3);
+  if (vueSeule) details.push("Vue partielle. Les rangs et les couleurs restent ceux de la France métropolitaine entière.");
   ctx.fillStyle = "#222"; ctx.font = `600 62px Georgia, serif`; ctx.fillText(lignes[0] || "", marge, marge + 52);
   ctx.font = `34px ${police}`; ctx.fillStyle = "#555";
   let y = marge + 110;
@@ -112,9 +131,29 @@ async function exporterCarte(format) {
   // supra : intercommunalités, bassins de vie ou zones d'emploi (sans encart parisien)
   const supra = echelle !== "commune", rang = new Map(U.code.map((c, k) => [c, k]));
   const features = geo[echelle].features, indice = supra ? f => rang.get(f.properties.code) : f => f.properties.i;
-  const proj = cadreur(bboxDe(features), marge, haut, largeurCarte, hauteurCarte);
-  dessinerUnites(ctx, features, indice, proj, supra ? 1.2 : 0.6, supra);
+  // cadrage : toute la France, ou l'emprise de la carte à l'écran (découpée proprement au bord du cadre)
+  const b = carte.getBounds(), bbox = vueSeule ? [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()] : bboxDe(features);
+  // le haut de la carte de la vue s'aligne sur le haut du titre de la légende (dont la ligne de base est à haut + 40)
+  const proj = vueSeule ? cadreur(bbox, marge, haut + 10, largeurCarte, hauteurCarte - 10, true) : cadreur(bbox, marge, haut, largeurCarte, hauteurCarte);
+  let basCarte = H;   // bas du cadre de la vue, pour remonter la source sous la carte
+  ctx.save();
+  if (vueSeule) {
+    const [x0, y0] = proj(bbox[0], bbox[3]), [x1, y1] = proj(bbox[2], bbox[1]);
+    ctx.beginPath(); ctx.rect(x0, y0, x1 - x0, y1 - y0); ctx.clip();
+  }
+  const dedans = vueSeule ? features.filter(f => { const e = bboxDe([f]); return e[2] >= bbox[0] && e[0] <= bbox[2] && e[3] >= bbox[1] && e[1] <= bbox[3]; }) : features;
+  dessinerUnites(ctx, dedans, indice, proj, supra ? 1.2 : (vueSeule ? 1 : 0.6), supra);
   if (geoDep) { ctx.beginPath(); for (const f of geoDep.features) tracer(ctx, f.geometry, proj); ctx.strokeStyle = "rgba(60,60,60,0.6)"; ctx.lineWidth = 1.8; ctx.stroke(); }
+  ctx.restore();
+  if (vueSeule) {
+    const [x0, y0] = proj(bbox[0], bbox[3]), [x1, y1] = proj(bbox[2], bbox[1]);
+    ctx.strokeStyle = "#bbb"; ctx.lineWidth = 2; ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+    barreEchelle(ctx, proj, bbox, x0 + 24, y1 - 30, police, true);
+    basCarte = y1;
+  } else {
+    const [, yBas] = proj(bbox[0], bbox[1]);
+    barreEchelle(ctx, proj, bbox, marge, yBas - 10, police, false);
+  }
   // colonne de droite : légende, puis encart parisien (communes seulement)
   const xc = W - marge - colonne;
   let yl = dessinerLegende(ctx, xc, haut, colonne);
@@ -123,9 +162,9 @@ async function exporterCarte(format) {
     const logo = await new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = ADONIS.logo; });
     if (logo) { const h = 110, w = Math.min(colonne, h * logo.width / logo.height); ctx.drawImage(logo, xc, yl + 40, w, w * logo.height / logo.width); yl += 40 + w * logo.height / logo.width; }
   }
-  const limite = supra ? H - 160 : H - 130 - 560;
+  const sansEncart = supra || vueSeule, limite = sansEncart ? H - 160 : H - 130 - 560;
   // les dix plus grandes villes, classées (onglet Cumul), sous la légende
-  const v = typeof villesExport === "function" ? villesExport() : null;
+  const v = typeof villesExport === "function" ? villesExport(vueSeule) : null;
   if (v && v.lignes.length && yl + 110 + 42 * v.lignes.length < limite) {
     ctx.fillStyle = "#8c3b1c"; ctx.font = `600 30px ${police}`;
     yl = ecrire(ctx, v.titre.toUpperCase(), xc, yl + 70, colonne, 38);
@@ -142,7 +181,7 @@ async function exporterCarte(format) {
     yl += 42 * v.lignes.length + 10;
   }
   // graphique en déciles (Cumul, Double peine), sous la légende, s'il reste la place
-  const g = typeof grapheActuel === "function" ? grapheActuel() : null;
+  const g = !vueSeule && typeof grapheActuel === "function" ? grapheActuel() : null;
   if (g) {
     const hG = Math.round(colonne * 178 / 340);
     ctx.font = `600 30px ${police}`;
@@ -157,22 +196,24 @@ async function exporterCarte(format) {
     }
   }
   // résumé de la lecture de la carte, sous la légende ; à l'échelle communale, on garde de la place pour l'encart
-  const resume = typeof resumeCarte === "function" ? resumeCarte() : "";
+  const resume = !vueSeule && typeof resumeCarte === "function" ? resumeCarte() : "";
   if (resume) {
-    ctx.fillStyle = "#8c3b1c"; ctx.font = `600 30px ${police}`;
-    if (yl + 90 < limite) { ctx.fillText("CE QUE DIT LA CARTE", xc, yl + 70); yl += 90; }
-    ctx.fillStyle = "#333"; ctx.font = `29px ${police}`;
-    // on garde autant de phrases entières que la place le permet
+    // on garde autant de phrases entières que la place le permet ; le titre n'est écrit que s'il reste
+    // au moins une phrase sous lui
+    ctx.font = `29px ${police}`;
     const phrases = resume.match(/[^.!?]+[.!?]+(\s|$)|[^.!?]+$/g) || [resume];
     let texte = "";
     for (const ph of phrases) {
       const essai = (texte + " " + ph.trim()).trim();
-      if (yl + hauteurTexte(ctx, essai, colonne, 39) > limite) break;
+      if (yl + 90 + 30 + hauteurTexte(ctx, essai, colonne, 39) > limite) break;
       texte = essai;
     }
-    if (texte) yl = ecrire(ctx, texte, xc, yl + 30, colonne, 39);
+    if (texte) {
+      ctx.fillStyle = "#8c3b1c"; ctx.font = `600 30px ${police}`; ctx.fillText("CE QUE DIT LA CARTE", xc, yl + 70); yl += 90;
+      ctx.fillStyle = "#333"; ctx.font = `29px ${police}`; yl = ecrire(ctx, texte, xc, yl + 30, colonne, 39);
+    }
   }
-  if (!supra) {
+  if (!sansEncart) {
     const idf = geoCommunes.features.filter(f => ["75", "92", "93", "94"].includes(D.communes.dep[f.properties.i]));
     if (idf.length) {
       const yE = Math.max(yl + 50, H - 130 - 760), hE = Math.min(760, H - 130 - yE);
@@ -184,16 +225,24 @@ async function exporterCarte(format) {
     }
   }
   // pied : date des données, auteur, adresse de l'outil
+  // sur la vue, la source vient juste sous la carte (ou sous la colonne de droite si elle descend plus bas),
+  // et l'image est recadrée pour ne pas garder de blanc en bas
+  const yPied = vueSeule ? Math.min(H - marge + 10, Math.max(basCarte, yl) + 60) : H - marge + 10;
   ctx.fillStyle = "#555"; ctx.font = `28px ${police}`;
-  ctx.fillText(pied.join("  ·  "), marge, H - marge + 10);
-  const nom = "injustices_" + (mode === "cumul" ? vue.replace(":", "_") : mode) + "_" + echelle;
+  ctx.fillText(pied.join("  ·  "), marge, yPied);
+  let sortie = cv;
+  if (vueSeule && yPied + marge - 10 < H) {
+    sortie = document.createElement("canvas"); sortie.width = W; sortie.height = Math.round(yPied + marge - 10);
+    sortie.getContext("2d").drawImage(cv, 0, 0);
+  }
+  const nom = "injustices_" + (mode === "cumul" ? vue.replace(":", "_") : mode) + "_" + echelle + (vueSeule ? "_vue" : "");
   if (format === "pdf") {
     if (!window.jspdf) await new Promise((ok, ko) => { const s = document.createElement("script"); s.src = JSPDF; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });
     const doc = new window.jspdf.jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
-    doc.addImage(cv.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 297, 210);
+    doc.addImage(sortie.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 297, 297 * sortie.height / W);
     doc.save(nom + ".pdf");
   } else {
-    cv.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = nom + ".png"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }, "image/png");
+    sortie.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = nom + ".png"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }, "image/png");
   }
 }
 const JSPDF = "https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js";
