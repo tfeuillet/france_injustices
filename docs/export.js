@@ -66,6 +66,41 @@ function barreEchelle(ctx, proj, bbox, x, y, police, fond) {
   ctx.fillText("0", x - 6, y - 20);
   ctx.fillText(`${km.toLocaleString("fr-FR")} km`, x + l - 10, y - 20);
 }
+// Texte d'un élément qui contient les petits visages de la légende des profils, sur plusieurs lignes : les mots en gris,
+// chaque visage redessiné à la taille du texte, dans sa couleur
+function dessinerVisage(ctx, type, cx, cy, r) {
+  const c = type === "mal" ? "#c62828" : "#1a9641", e = r / 6.9;
+  ctx.save(); ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = 1.6 * e; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, 2 * Math.PI); ctx.stroke();
+  for (const dx of [-2.3, 2.3]) { ctx.beginPath(); ctx.arc(cx + dx * e, cy - 1.7 * e, 1.1 * e, 0, 2 * Math.PI); ctx.fill(); }
+  ctx.beginPath();
+  if (type === "mal") { ctx.moveTo(cx - 3 * e, cy + 3.6 * e); ctx.quadraticCurveTo(cx, cy + 0.6 * e, cx + 3 * e, cy + 3.6 * e); }
+  else { ctx.moveTo(cx - 3 * e, cy + 1.8 * e); ctx.quadraticCurveTo(cx, cy + 4.9 * e, cx + 3 * e, cy + 1.8 * e); }
+  ctx.stroke(); ctx.restore();
+}
+function ecrireCouleurs(ctx, el, x, y, largeur, interligne, couleur = "#666") {
+  const morceaux = [];
+  el.childNodes.forEach(n => {
+    if (n.nodeType === 1 && n.dataset && n.dataset.v) { morceaux.push({ v: n.dataset.v }); return; }
+    const t = n.textContent; if (/^\s/.test(t)) morceaux.push({ m: " " });
+    (t.match(/\S+\s*/g) || []).forEach(m => morceaux.push({ m }));
+  });
+  const taille = parseFloat(ctx.font) || 28;
+  let cx = x;
+  for (const k of morceaux) {
+    if (k.v) {
+      const l = taille * 0.95;
+      if (cx > x && cx + l > x + largeur) { cx = x; y += interligne; }
+      dessinerVisage(ctx, k.v, cx + l / 2, y - taille * 0.33, taille * 0.4); cx += l;
+      continue;
+    }
+    const l = ctx.measureText(k.m.trimEnd()).width;
+    if (k.m.trim() && cx > x && cx + l > x + largeur) { cx = x; y += interligne; }
+    if (cx === x && !k.m.trim()) continue;
+    ctx.fillStyle = couleur; ctx.fillText(k.m, cx, y); cx += ctx.measureText(k.m).width;
+  }
+  return y;
+}
 // Texte sur plusieurs lignes, coupé à la largeur donnée ; renvoie l'ordonnée suivante
 // hauteur qu'occuperait un texte, sans l'écrire
 function hauteurTexte(ctx, texte, largeur, interligne) {
@@ -101,12 +136,20 @@ function dessinerLegende(ctx, x, y, largeur) {
       const t = [...el.children]; ctx.font = `30px ${police}`; ctx.fillStyle = "#555";
       t.forEach((s, k) => { ctx.textAlign = t.length === 1 ? "left" : k === 0 ? "left" : k === t.length - 1 ? "right" : "center"; ctx.fillText(s.textContent, x + (t.length === 1 ? 0 : k * largeur / (t.length - 1)), y + 32); });
       ctx.textAlign = "left"; y += 46;
+    } else if (el.classList.contains("ligne-prof")) {
+      // ligne d'un profil : pastille, nom et part de la population, puis ses traits en petit
+      ctx.fillStyle = getComputedStyle(el.firstElementChild).backgroundColor; ctx.fillRect(x, y + 12, 34, 30);
+      const t1 = el.querySelector(".t1"), t2 = el.querySelector(".t2");
+      ctx.font = `600 32px ${police}`; ctx.fillStyle = "#222"; ctx.fillText(t1.firstChild.textContent.trim(), x + 48, y + 38);
+      ctx.font = `30px ${police}`; ctx.fillStyle = "#666"; ctx.textAlign = "right"; ctx.fillText(t1.querySelector("i").textContent, x + largeur, y + 38); ctx.textAlign = "left";
+      ctx.font = `28px ${police}`; y = ecrireCouleurs(ctx, t2, x + 48, y + 74, largeur - 48, 34) + 8;
     } else if (el.querySelector && el.querySelector("span[style*='background']") && !el.classList.contains("petit")) {
       const s = el.querySelector("span[style*='background']");
       ctx.fillStyle = getComputedStyle(s).backgroundColor; ctx.fillRect(x, y + 12, 34, 30);
       ctx.font = `32px ${police}`; ctx.fillStyle = "#222"; y = ecrire(ctx, el.textContent.trim(), x + 48, y + 38, largeur - 48, 38) + 4;
     } else if (el.classList.contains("lecture")) { ctx.font = `600 32px ${police}`; ctx.fillStyle = "#222"; y = ecrire(ctx, el.textContent.trim(), x, y + 40, largeur, 38) + 4; }
     else if (el.tagName === "DETAILS") { const t = el.querySelector(".petit"); if (t) { ctx.font = `28px ${police}`; ctx.fillStyle = "#666"; y = ecrire(ctx, t.textContent.trim(), x, y + 36, largeur, 34) + 4; } }
+    else if (el.querySelector && el.querySelector("svg.visage-prof")) { ctx.font = `28px ${police}`; y = ecrireCouleurs(ctx, el, x, y + 36, largeur, 34) + 4; }
     else { ctx.font = `28px ${police}`; ctx.fillStyle = "#666"; y = ecrire(ctx, el.textContent.trim(), x, y + 36, largeur, 34) + 4; }
   }
   return y;

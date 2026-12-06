@@ -4,15 +4,40 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Les injustices territoriales en France</title>
-<meta name="description" content="Carte interactive des injustices territoriales en France. Elle croise une vingtaine d'indicateurs publics (défavorisation sociale, accès aux soins, pollution, pesticides dans l'eau, mortalité) et repère les territoires à la fois défavorisés et exposés.">
+<meta name="description" content="Carte interactive des injustices territoriales en France. Elle croise une vingtaine d'indicateurs publics (défavorisation sociale, accès aux services, pollution, pesticides dans l'eau, mortalité) et repère les territoires à la fois défavorisés et exposés.">
 <meta name="author" content="Thierry Feuillet, Université de Caen Normandie, UMR CNRS IDEES">
 <!-- Aperçu sur les réseaux sociaux (LinkedIn, Mastodon, Bluesky…) -->
 <meta property="og:url" content="https://tfeuillet.github.io/france_injustices/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Les injustices territoriales en France">
-<meta property="og:description" content="Carte interactive des injustices territoriales en France. Elle croise une vingtaine d'indicateurs publics (défavorisation sociale, accès aux soins, pollution, pesticides dans l'eau, mortalité) et repère les territoires à la fois défavorisés et exposés.">
+<meta property="og:description" content="Carte interactive des injustices territoriales en France. Elle croise une vingtaine d'indicateurs publics (défavorisation sociale, accès aux services, pollution, pesticides dans l'eau, mortalité) et repère les territoires à la fois défavorisés et exposés.">
 <meta property="og:image" content="https://tfeuillet.github.io/france_injustices/apercu.png">
 <meta name="twitter:card" content="summary_large_image">
+<!-- Données structurées (schema.org) : rendent l'outil visible dans Google Dataset Search et Google Scholar -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Dataset",
+  "name": "Les injustices territoriales en France",
+  "description": "Carte interactive des injustices territoriales en France métropolitaine. Elle croise une vingtaine d'indicateurs publics, regroupés en dix dimensions (niveau de vie, accès aux services, éducation, environnement, pesticides et eau, santé, trajectoires…), convertis en rangs de population, aux échelles des communes, des intercommunalités, des bassins de vie et des zones d'emploi. Elle repère les territoires qui cumulent les désavantages et ceux où défavorisation sociale et exposition se superposent.",
+  "url": "https://tfeuillet.github.io/france_injustices/",
+  "identifier": "https://doi.org/10.5281/zenodo.24691521",
+  "sameAs": ["https://doi.org/10.5281/zenodo.24691521", "https://github.com/tfeuillet/france_injustices"],
+  "creator": {
+    "@type": "Person",
+    "name": "Thierry Feuillet",
+    "identifier": "https://orcid.org/0000-0002-5494-538X",
+    "affiliation": { "@type": "Organization", "name": "Université de Caen Normandie, UMR CNRS IDEES" }
+  },
+  "datePublished": "2026-11-30",
+  "inLanguage": "fr",
+  "isAccessibleForFree": true,
+  "spatialCoverage": { "@type": "Place", "name": "France métropolitaine" },
+  "keywords": ["injustice spatiale", "justice environnementale", "inégalités territoriales", "défavorisation sociale", "cumul des désavantages", "géographie de la santé", "France"],
+  "usageInfo": "Code sous licence MIT. Les données sont dérivées de sources publiques qui gardent chacune leurs conditions de réutilisation, la Licence Ouverte d'Etalab pour la plupart.",
+  "distribution": [{ "@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://tfeuillet.github.io/france_injustices/data/donnees.json" }]
+}
+</script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
   :root { --accent: #8c3b1c; --gris: #666; --fond: #f6f4ef; --trait: #ddd; }
@@ -141,6 +166,9 @@
   details.choix { margin: 8px 0 12px; background: #f3efeb; border-radius: 9px; padding: 2px 0; }
   details.choix > summary { list-style: none; display: flex; flex-direction: column; align-items: stretch; gap: 9px; cursor: pointer; padding: 10px 12px 11px; }
   details.choix > summary::-webkit-details-marker { display: none; }
+  /* replié : seulement le bouton ; déplié : le nombre d'indicateurs et de dimensions, puis la liste */
+  details.choix:not([open]) > summary .resume { display: none; }
+  details.choix:not([open]) > summary { padding: 9px 12px; }
   details.choix > summary .resume { font-size: 13.5px; line-height: 1.35; }
   details.choix > summary .compteurs { display: flex; gap: 18px; }
   details.choix > summary .compteur { display: flex; align-items: baseline; gap: 5px; }
@@ -175,8 +203,18 @@
   .onglets button.actif { background: #fff; color: var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,.14); }
   .onglets button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   /* Analyses avancées : trois boutons côte à côte, sur le modèle des onglets principaux */
-  .avancees { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 2px 0 10px; }
+  .avancees { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin: 2px 0 10px; }
   .avancees button { font: inherit; padding: 5px 4px 6px; border: 1px solid #e4e2df; border-radius: 8px; background: #efeeec; color: #444; cursor: pointer; line-height: 1.2; text-align: center; }
+  #legende .ligne-prof { display: flex; gap: 7px; align-items: flex-start; margin: 5px 0; }
+  #legende .ligne-prof > span { flex: 0 0 13px; height: 13px; margin-top: 2px; border-radius: 2px; }
+  #legende .ligne-prof .t1 { display: flex; justify-content: space-between; gap: 10px; font-weight: 600; }
+  #legende .ligne-prof .t1 i { font-style: normal; font-weight: 400; color: var(--gris); }
+  #legende svg.visage-prof { vertical-align: -2px; }
+  #legende svg.mal { color: #c62828; } #legende svg.bien { color: #1a9641; }
+  #legende .ligne-prof .t2 { display: block; font-size: 11px; color: var(--gris); line-height: 1.3; }
+  table.portrait { border-collapse: separate; border-spacing: 2px; font-size: 12px; }
+  table.portrait td { padding: 2px 4px; }
+  .profil { margin: 6px 0 8px; line-height: 1.35; }
   .avancees button b { display: block; font-size: 12.5px; font-weight: 600; }
   .avancees button small { display: block; font-size: 11px; margin-top: 1px; color: var(--gris); }
   .avancees button:hover { border-color: var(--accent); color: var(--accent); background: #f7f6f5; }
@@ -286,6 +324,7 @@
 <script src="gwr.js"></script>
 <script src="lisa.js"></script>
 <script src="facteurs.js"></script>
+<script src="profils.js"></script>
 <script src="export.js"></script>
 <script>
 const AUTEUR = '<a href="https://tfeuillet.github.io/" target="_blank" rel="noopener">Thierry Feuillet</a>, Université de Caen Normandie, <a href="https://umr-idees.fr/" target="_blank" rel="noopener">UMR CNRS IDEES</a>';
@@ -459,8 +498,9 @@ function ecrireAdresse() {
   const l = liens, lien_ = mode === "liens" ? `&m=liens&l=${[l.y, l.x, l.mesure, l.stat, l.noyau, l.adaptatif ? "a" + l.k[echelle] : "f" + l.h, +l.pop, +l.signif, l.centre, +l.autocorr].join(",")}` : "";
   const lisa_ = mode === "lisa" ? `&m=lisa&a=${ecrireLisa()}` : "";
   const fact_ = mode === "facteurs" ? `&m=facteurs&f=${ecrireFact()}` : "";
+  const prof_ = mode === "profils" ? `&m=profils&p=${prof.k},${+prof.pop},${prof.vue}` : "";
   const double_ = mode === "double" ? `&m=double&d=${dp.s},${dp.e},${Math.round(100 * dp.seuil)}` : "";
-  history.replaceState(null, "", `#v=${encodeURIComponent(vue)}&e=${echelle}&c=${c}&s=${Math.round(100 * seuilCompte)}${lien_}${lisa_}${fact_}${double_}${avance ? "&x=1" : ""}`);
+  history.replaceState(null, "", `#v=${encodeURIComponent(vue)}&e=${echelle}&c=${c}&s=${Math.round(100 * seuilCompte)}${lien_}${lisa_}${fact_}${prof_}${double_}${avance ? "&x=1" : ""}`);
 }
 function lireAdresse() {
   const a = Object.fromEntries(location.hash.slice(1).split("&").map(x => x.split("=")));
@@ -468,8 +508,9 @@ function lireAdresse() {
   if (NIVEAUX[a.e] && (a.e === "commune" || geo[a.e])) echelle = a.e;
   if (a.c !== undefined) coches = new Set(a.c.split(",").filter(id => indic(id) && indic(id).cumul));
   if (a.s && [10, 20, 25, 33].includes(+a.s)) seuilCompte = +a.s / 100;
-  if (["liens", "lisa", "facteurs", "double"].includes(a.m)) mode = a.m;
-  avance = a.x === "1" || ["liens", "lisa", "facteurs"].includes(mode);
+  if (["liens", "lisa", "facteurs", "profils", "double"].includes(a.m)) mode = a.m;
+  avance = a.x === "1" || ["liens", "lisa", "facteurs", "profils"].includes(mode);
+  if (a.p) { const [k_, p_, v_] = decodeURIComponent(a.p).split(","); if (+k_ >= 0 && +k_ <= 8) prof.k = +k_; if (p_ !== undefined) prof.pop = p_ === "1"; if (["dim", "ind"].includes(v_)) prof.vue = v_; }
   if (a.d) { const [s_, e_, q_] = decodeURIComponent(a.d).split(","); if (s_) dp.s = s_; if (e_) dp.e = e_; if (q_) dp.seuil = +q_ === 33 ? 1 / 3 : +q_ / 100; }
   if (a.a) lireLisa(decodeURIComponent(a.a));
   if (a.f) lireFact(decodeURIComponent(a.f));
@@ -762,6 +803,7 @@ function mettreAJour(complet) {
   } else if (mode === "liens") preparerGWR();
   else if (mode === "lisa") preparerLisa();
   else if (mode === "facteurs") preparerFacteurs();
+  else if (mode === "profils") preparerProfils();
   colorer(); legende(); cartouche(); ecrireAdresse();
 }
 
@@ -770,6 +812,7 @@ function colorer() {
   if (mode === "cumul") f = couleursCumul();
   else if (mode === "lisa") f = couleursLisa();
   else if (mode === "facteurs") f = couleursFacteurs();
+  else if (mode === "profils") f = couleursProfils();
   else if (mode === "double") f = couleursDouble();
   else f = couleursLiens();
   couleurActuelle = f;
@@ -900,7 +943,7 @@ function choisirVue(v) {
 function toutCocher(oui) { coches = new Set(oui ? D.indicateurs.filter(ind => ind.cumul && !ind.supplementaire).map(ind => ind.id) : []); mettreAJour(true); }
 // Analyses avancées : les onglets LISA, GWR et Facteurs n'apparaissent que sur demande
 let avance = false;
-function basculerAvance(oui) { avance = oui; if (!oui && ["lisa", "liens", "facteurs"].includes(mode)) mode = "cumul"; document.getElementById("fiche").style.display = "none"; mettreAJour(true); }
+function basculerAvance(oui) { avance = oui; if (!oui && ["lisa", "liens", "facteurs", "profils"].includes(mode)) mode = "cumul"; document.getElementById("fiche").style.display = "none"; mettreAJour(true); }
 
 // Série affichée dans l'onglet du cumul et couleur de chaque territoire
 function serieCumul() {
@@ -968,6 +1011,7 @@ function montrer(i, couche) {
   if (mode === "liens") return montrerLiens(i);
   if (mode === "lisa") return montrerLisa(i);
   if (mode === "facteurs") return montrerFacteurs(i);
+  if (mode === "profils") return montrerProfils(i);
   if (mode === "double") return montrerDouble(i);
   const f = document.getElementById("fiche"), s = res.score[i];
   const ligne = ind => {
@@ -1010,13 +1054,15 @@ function panneau() {
       <button class="${mode === "cumul" ? "actif" : ""}" onclick="changerMode('cumul')"><b>Cumul</b><small>Où les désavantages se <span class="nowrap">cumulent-ils&nbsp;?</span></small></button>
       <button class="${mode === "double" ? "actif" : ""}" onclick="changerMode('double')"><b>Double peine</b><small>Où défavorisation sociale et exposition se <span class="nowrap">superposent-elles&nbsp;?</span></small></button></div>
     <div class="bloc-avance ${avance ? "ouvert" : ""}"><p class="avance"><label><input type="checkbox" ${avance ? "checked" : ""} onchange="basculerAvance(this.checked)"> Analyses avancées</label></p>
-      ${avance ? `<div class="avancees"><button class="${mode === "lisa" ? "actif" : ""}" onclick="changerMode('lisa')"><b>Concentrations</b><small>LISA</small></button>
+      ${avance ? `<div class="avancees"><button class="${mode === "profils" ? "actif" : ""}" onclick="changerMode('profils')"><b>Profils</b><small>ACP et classification</small></button>
+      <button class="${mode === "lisa" ? "actif" : ""}" onclick="changerMode('lisa')"><b>Concentrations</b><small>LISA</small></button>
       <button class="${mode === "liens" ? "actif" : ""}" onclick="changerMode('liens')"><b>Liens locaux</b><small>GWR</small></button>
       <button class="${mode === "facteurs" ? "actif" : ""}" onclick="changerMode('facteurs')"><b>Facteurs</b><small>Shapley</small></button></div>` : ""}</div>`;
   const echelles = "";   // le choix de l'échelle est sur la carte (encart en haut à droite)
   if (mode === "liens") { document.getElementById("panneau").innerHTML = onglets + echelles + panneauLiens(); afficherResultats(); return; }
   if (mode === "lisa") { document.getElementById("panneau").innerHTML = onglets + echelles + panneauLisa(); afficherResultatsLisa(); return; }
   if (mode === "facteurs") { document.getElementById("panneau").innerHTML = onglets + echelles + panneauFacteurs(); afficherResultatsFact(); return; }
+  if (mode === "profils") { document.getElementById("panneau").innerHTML = onglets + echelles + panneauProfils(); afficherResultatsProf(); return; }
   if (mode === "double") { document.getElementById("panneau").innerHTML = onglets + echelles + panneauDouble(); afficherResultatsDouble(); return; }
   const seuils = [0.1, 0.2, 0.25, 0.33].map(x => `<option value="${x}" ${Math.abs(x - seuilCompte) < 1e-9 ? "selected" : ""}>${nb(100 * x)} %</option>`).join("");
   document.getElementById("panneau").innerHTML = `${onglets}
@@ -1107,7 +1153,6 @@ function interpretationCumul() {
     const fin = zeros.length ? `contre ${gras("aucun")} ${zeros.length === 1 ? zeros[0] : zeros.slice(0, -1).join(", ") + " et " + zeros.at(-1)}`
       : `contre ${gras(pc(RC.bas[1]))} ${en(RC.bas[0])}`;
     puces.push(`${gras(pc(RC.h1[1]))} des habitants ${deRegion(RC.h1[0])} et ${gras(pc(RC.h2[1]))} de ceux ${deRegion(RC.h2[0])} vivent dans les territoires classés parmi les ${nb(100 * s)} % les plus désavantagés${cumul ? "" : " pour " + sujet}, ${fin} (${pc(pr.ensemble)} en France).`);
-    notes.push(noteRegionsDominees());
   }
   // 2. les désavantages se cumulent-ils ?
   if (cumul && n >= 2) {
@@ -1126,8 +1171,6 @@ function interpretationCumul() {
       puces.push(Math.abs(t.modestes - t.aises) < 0.05
         ? `Les territoires les plus modestes et les plus aisés ont à peu près le même ${terme("rang", "rang")} moyen${pour}, ${gras(m)} et ${gras(a)} sur 100 (100 étant le plus désavantagé).`
         : `Les territoires les plus modestes sont au ${terme("rang", "rang")} ${gras(m)} sur 100 en moyenne${pour}, les plus aisés au rang ${gras(a)} (100 étant le plus désavantagé).`);
-      // le score contient le niveau de vie : une partie de l'écart est mécanique
-      if (cumul && res.dims.some(d => d.id === "niveau_vie") && t.modestes - t.aises >= 0.05) notes.push(`L'écart entre modestes et aisés est en partie mécanique, le niveau de vie entrant dans le ${terme("score", "score")}.`);
     }
   }
   // 4. grands traits de la carte, d'après le rang moyen
@@ -2345,7 +2388,8 @@ function legendeDouble(L_) {
 const FACT_DEFAUT = { y: "icm", x: null, carte: "dominant", noyau: "bicarre", k: { commune: 500, epci: 80, bv: 100, ze: 40 }, pop: true };
 let fact = JSON.parse(JSON.stringify(FACT_DEFAUT)), FG = null, FL = null, travailleurFact = null, demandeFact = 0, minuterieFact = null;
 // couleurs des facteurs, du plus important au moins important (pas de bleu)
-const TEINTES_FACT = ["#b2182b", "#1b7837", "#e08214", "#762a83", "#8c510a", "#c51b7d", "#d9b100", "#4d4d4d", "#7fbc41", "#f4a582"];
+// palette claire, inspirée de Set3 (ColorBrewer), sans ses bleus ni son gris (réservé aux données manquantes)
+const TEINTES_FACT = ["#fb8072", "#8dd3c7", "#fdb462", "#bc80bd", "#b3de69", "#fccde5", "#ffed6f", "#bebada", "#ccebc5", "#e5c494"];
 const VOISINS_FACT = { commune: [200, 500, 1000, 2000], epci: [40, 80, 150, 300], bv: [50, 100, 200, 400], ze: [20, 40, 80, 150] };
 
 // cible par défaut : la surmortalité si elle existe ; facteurs par défaut : la sélection proposée pour le cumul
@@ -2503,7 +2547,7 @@ function afficherResultatsFact() {
     const id = FG.ids[j], p = FG.part[j] / FG.r2;
     return `<tr><td><span style="display:inline-block;width:11px;height:11px;background:${teinteFact(id)};margin-right:5px"></span>${nomVar(id)}</td>
       <td class="n" style="color:${FG.r[j] > 0 ? "#b2182b" : "#1b7837"}">${fmt(FG.r[j])}</td>
-      <td style="width:38%"><div style="background:${teinteFact(id)};opacity:.75;height:9px;width:${Math.max(1, 100 * p / max)}%;display:inline-block;vertical-align:middle"></div> <span class="petit">${nb(100 * p)} %</span></td></tr>`;
+      <td style="width:38%"><div style="background:${teinteFact(id)};height:9px;width:${Math.max(1, 100 * p / max)}%;display:inline-block;vertical-align:middle"></div> <span class="petit">${nb(100 * p)} %</span></td></tr>`;
   }).join("");
   e.innerHTML = `<h2>Ce que dit le classement</h2><div>${interpretationFG()}</div>
     <table><tr><td><b>Facteur</b></td><td class="n"><b>r</b></td><td><b>Part du R²</b></td></tr>${lignes}</table>
@@ -2591,6 +2635,168 @@ function legendeFacteurs(L_) {
     `<div class="petit">Teinte pâle : R² local inférieur à ${fmt(SEUIL_R2_FACT, 1)}. Gris : non renseigné.</div>`;
 }
 
+// ---------- Profils de territoires (ACP, classification de Ward, consolidation) ----------
+// Les territoires sont regroupés selon leurs rangs dans les dimensions cochées dans l'onglet Cumul.
+// Calcul dans profils.js (Worker) ; on décrit ensuite chaque profil par ses rangs moyens et ses valeurs-tests.
+const PROF_DEFAUT = { k: 0, pop: true, vue: "dim" };
+let prof = { ...PROF_DEFAUT }, PR = null, travailleurProf = null, demandeProf = 0;
+// Palette catégorielle claire, inspirée de Set2 (ColorBrewer, tmap), sans son bleu, remplacé par un lilas.
+// Les couleurs ne disent pas le rang des profils : elles les identifient. Pour qu'un profil garde sa couleur
+// quand on change de réglages, chaque nouveau profil reprend la couleur du profil précédent dont les rangs
+// moyens sont les plus proches (appariement glouton), les profils nouveaux prenant les couleurs libres.
+const TEINTES_PROF = ["#fc8d62", "#66c2a5", "#e78ac3", "#a6d854", "#ffd92f", "#e5c494", "#cab2d6", "#c49c94"];
+let memoProf = null;
+function attribuerCouleursProf(r, dims) {
+  const cle = dims.map(d => d.id).join("."), K = r.k;
+  const moy = Array.from({ length: K }, (_, g) => dims.map((d, j) => r.variables[j].moyennes[g]));
+  const idx = new Array(K).fill(-1), prises = new Set();
+  if (memoProf && memoProf.cle === cle) {
+    const paires = [];
+    moy.forEach((a, g) => memoProf.moy.forEach((b, h) => paires.push([a.reduce((s, v, j) => s + (v - b[j]) ** 2, 0), g, h])));
+    paires.sort((u, v) => u[0] - v[0]);
+    for (const [, g, h] of paires) if (idx[g] < 0 && !prises.has(memoProf.idx[h])) { idx[g] = memoProf.idx[h]; prises.add(idx[g]); }
+  }
+  for (let g = 0; g < K; g++) if (idx[g] < 0) { let c = 0; while (prises.has(c)) c++; idx[g] = c; prises.add(c); }
+  memoProf = { cle, moy, idx };
+  return idx.map(c => TEINTES_PROF[c % TEINTES_PROF.length]);
+}
+const teinteProf = g => PR && PR.couleurs ? PR.couleurs[g] : TEINTES_PROF[g];
+const pastille = (c, t = 11) => `<span style="display:inline-block;width:${t + 1}px;height:${t}px;background:${c};margin-right:5px;vertical-align:-1px"></span>`;
+function cleProf() { return [echelle, res.dims.map(d => d.id).join("."), [...coches].sort().join("."), prof.k, prof.pop].join("|"); }
+
+function preparerProfils() {
+  if (PR && PR.cle === cleProf()) { afficherResultatsProf(); return; }
+  const id = ++demandeProf, cle = cleProf();
+  const dims = res.dims.map(d => ({ id: d.id, nom: d.nom })), inds = res.actifs.filter(ind => !RESTREINTS.has(ind.id)).map(ind => ({ id: ind.id, nom: ind.nom }));
+  const o = { X: dims.map(d => Array.from(res.rangDim[d.id])), Xsupp: inds.map(ind => Array.from(res.rangs[ind.id])), p: prof.pop ? Array.from(U.pop) : null, k: prof.k };
+  PR = null; etatProf("Calcul des profils…");
+  const fin = r => { if (id !== demandeProf) return; recevoirProfils(r, cle, dims, inds); };
+  if (travailleurProf && travailleurProf.occupe) { travailleurProf.terminate(); travailleurProf = null; }
+  if (!travailleurProf) try { travailleurProf = new Worker("profils.js"); } catch (e) { travailleurProf = null; }
+  if (travailleurProf) {
+    travailleurProf.occupe = true;
+    travailleurProf.onmessage = e => { if (e.data.id !== id) return; travailleurProf.occupe = false; fin(e.data.res); };
+    travailleurProf.postMessage({ id, o });
+  } else setTimeout(() => fin(PROFILS.calculer(o)), 30);
+}
+function recevoirProfils(r, cle, dims, inds) {
+  etatProf("");
+  PR = Object.assign(r, { cle, dims, inds, echelle });
+  if (!r.erreur) PR.couleurs = attribuerCouleursProf(r, dims);
+  if (mode !== "profils") return;
+  afficherResultatsProf(); colorer(); legende(); cartouche(); ecrireAdresse();
+}
+function etatProf(texte) { const e = document.getElementById("etat"); if (e) e.innerHTML = texte; }
+function reglerProf(cle, v) {
+  prof[cle] = v;
+  if (cle === "vue") { afficherResultatsProf(); ecrireAdresse(); return; }
+  panneau(); preparerProfils(); colorer(); legende(); cartouche(); ecrireAdresse();
+}
+function couleursProfils() {
+  if (!PR || PR.erreur || PR.cle !== cleProf()) return () => MANQUE;
+  return i => PR.groupe[i] < 0 ? MANQUE : teinteProf(PR.groupe[i]);
+}
+
+function panneauProfils() {
+  const ks = [0, 2, 3, 4, 5, 6, 7, 8].map(k => `<option value="${k}" ${prof.k === k ? "selected" : ""}>${k ? k + " profils" : "Nombre suggéré"}</option>`).join("");
+  return `
+    <p class="petit">Regroupe les ${N().des} qui se ressemblent sur les ${res.dims.length} dimensions cochées. <span class="lien" onclick="changerMode('cumul')">Modifier les dimensions</span></p>
+    <div class="reglages"><span>Nombre de profils</span><select onchange="reglerProf('k', +this.value)">${ks}</select></div>
+    <p><label><input type="checkbox" ${prof.pop ? "checked" : ""} onchange="reglerProf('pop', this.checked)"> Pondérer par la population</label></p>
+    <div id="etat"></div>
+    <div id="resultats-prof"></div>`;
+}
+
+// Ce qui distingue un profil : les variables aux valeurs-tests les plus fortes, au-dessus ou au-dessous
+function traitsProf(g, nMax = 2) {
+  const v = PR.dims.map((d, j) => ({ nom: d.nom.toLowerCase(), m: PR.variables[j].moyennes[g], t: PR.variables[j].vtest[g] }));
+  const hauts = v.filter(x => x.t >= 2 && x.m >= 0.55).sort((a, b) => b.t - a.t).slice(0, nMax);
+  const bas = v.filter(x => x.t <= -2 && x.m <= 0.45).sort((a, b) => a.t - b.t).slice(0, nMax);
+  return { hauts, bas };
+}
+const nomCourt = t => t.toLowerCase().replace(/\s*\(.*?\)/g, "");
+// « en pesticides et eau comme en santé » : évite les « et » en cascade avec des noms qui en contiennent déjà
+const listeTraits = l => l.map(x => nomCourt(x.nom)).join(" comme en ");
+function phraseTraits_(g) {
+  const { hauts, bas } = traitsProf(g), morceaux = [];
+  if (hauts.length) morceaux.push(`très ${accorde("désavantagés", "désavantagées")} en ${listeTraits(hauts)}`);
+  if (bas.length) morceaux.push(`peu ${accorde("désavantagés", "désavantagées")} en ${listeTraits(bas)}`);
+  return morceaux.length ? morceaux.join(", mais ") : "proches de la moyenne dans toutes les dimensions";
+}
+// Les plus grandes villes (ou les territoires les plus peuplés) d'un profil
+function exemplesProf(g, n = 3) {
+  const idx = []; for (let i = 0; i < U.n; i++) if (PR.groupe[i] === g) idx.push(i);
+  return idx.sort((a, b) => U.pop[b] - U.pop[a]).slice(0, n).map(i => U.nom[i]);
+}
+function interpretationProf() {
+  const K = PR.k, puces = [], eta = PR.dims.map((d, j) => [nomCourt(d.nom), PR.variables[j].eta2]).sort((a, b) => b[1] - a[1]);
+  puces.push(`${gras(majus(enLettres(K)) + " profils")}, qui résument ${gras(nb(100 * PR.inertie.expliquee) + " %")} des différences entre ${N().des}.`);
+  puces.push(`Le profil 1, le plus désavantagé, réunit ${gras(nb(100 * PR.part[0]) + " %")} de la population. Ses ${N().des} sont ${phraseTraits_(0)}.`);
+  if (eta.length > 1) puces.push(`Ce qui sépare le plus les profils : ${gras(eta[0][0])}. Le moins : ${gras(eta.at(-1)[0])}, qui varie à part.`);
+  return enPuces(puces, []);
+}
+
+function afficherResultatsProf() {
+  const e = document.getElementById("resultats-prof");
+  if (!e) return;
+  if (!PR || PR.cle !== cleProf()) { e.innerHTML = ""; return; }
+  if (PR.erreur) { e.innerHTML = `<div class="alerte">${PR.erreur}</div>`; return; }
+  const K = PR.k, vars = prof.vue === "ind" ? PR.inds.map((ind, j) => ({ nom: ind.nom, v: PR.variables[PR.dims.length + j] })) : PR.dims.map((d, j) => ({ nom: d.nom, v: PR.variables[j] }));
+  const texte = r => r > 0.75 || r < 0.15 ? "#fff" : "#222";
+  const entete = `<tr><td></td>${Array.from({ length: K }, (_, g) => `<td class="n" style="text-align:center">${pastille(teinteProf(g), 10)}<b>${g + 1}</b></td>`).join("")}<td class="n">η²</td></tr>
+    <tr class="petit"><td>Population</td>${PR.part.map(p => `<td class="n" style="text-align:center;white-space:nowrap">${nb(100 * p)} %</td>`).join("")}<td></td></tr>`;
+  const lignes = vars.map(x => `<tr><td>${x.nom}</td>${x.v.moyennes.map(m => `<td class="n" style="text-align:center;background:${couleur(m)};color:${texte(m)}">${nb(100 * m)}</td>`).join("")}
+    <td class="n"><div style="background:#8c3b1c;opacity:.7;height:8px;width:${Math.round(34 * x.v.eta2)}px;display:inline-block"></div></td></tr>`).join("");
+  const choix = (v, t) => prof.vue === v ? `<b>${t}</b>` : `<span class="lien" onclick="reglerProf('vue', '${v}')">${t}</span>`;
+  const exemples = Array.from({ length: K }, (_, g) => `<div class="petit">${pastille(teinteProf(g), 9)}${g + 1}. ${exemplesProf(g).join(", ")}</div>`).join("");
+  const gmax = Math.max(...PR.gains.map(x => x.gain));
+  const gains = PR.gains.map(x => `<div title="${x.k} profils" style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center">
+      <div style="width:70%;height:${Math.max(2, Math.round(50 * x.gain / gmax))}px;background:${x.k === K ? "#8c3b1c" : "#cfc8c2"}"></div><small>${x.k}</small></div>`).join("");
+  e.innerHTML = `<div>${interpretationProf()}</div>
+    <h2>Le portrait des profils</h2>
+    <p class="petit">${choix("dim", "Dimensions")} · ${choix("ind", "Indicateurs")}</p>
+    <table class="portrait">${entete}${lignes}</table>
+    <p class="petit">Rang moyen, de 0 (le moins désavantagé) à 100. η² : poids dans la typologie.</p>
+    <h2>Exemples</h2>${exemples}
+    <h2>Combien de profils ?</h2>
+    <div style="display:flex;gap:3px;height:66px;align-items:flex-end;max-width:280px">${gains}</div>
+    <p class="petit">Information perdue à chaque regroupement. Suggéré : ${PR.suggere}. ACP, classification de Ward et k-means (voir la Méthode).</p>`;
+}
+
+function montrerProfils(i) {
+  const f = document.getElementById("fiche");
+  let corps = "";
+  if (PR && !PR.erreur && PR.cle === cleProf() && PR.groupe[i] >= 0) {
+    const g = PR.groupe[i];
+    corps = `<div style="margin:3px 0">${pastille(teinteProf(g))}<b>Profil ${g + 1}</b></div><table><tr class="petit"><td></td><td class="n">rang</td><td class="n">profil</td></tr>` +
+      PR.dims.map((d, j) => `<tr><td>${d.nom}</td><td class="n">${nb(100 * res.rangDim[d.id][i])}</td><td class="n petit">${nb(100 * PR.variables[j].moyennes[g])}</td></tr>`).join("") + `</table>`;
+  } else corps = `<div class="petit">Pas de profil (données manquantes).</div>`;
+  f.innerHTML = `<b>${U.nom[i]}</b> · ${nb(U.pop[i])} hab.${corps}`;
+  f.style.display = "block";
+}
+function cartoucheProfils() {
+  const ok = PR && !PR.erreur && PR.cle === cleProf();
+  document.getElementById("cartouche").innerHTML = `<b>Profils de territoires selon leurs désavantages</b><br>
+    ${niveau()}<span class="detail">. ${ok ? `${PR.k} profils, ` : ""}classification des rangs de ${res.dims.length} dimensions (ACP, Ward, k-means)${prof.pop ? ", pondérée par la population" : ""}<br>Dimensions : ${res.dims.map(d => d.nom.toLowerCase()).join(", ")}</span><br>
+    ${mentionAdonis()}Données du ${dateFr(D.date)}<br>${AUTEUR}<span class="detail"><br>${location.host + location.pathname}</span>`;
+}
+// Petit visage dessiné (le même partout, quel que soit le système), triste ou souriant ; export.js le redessine
+function visageProf(type) {
+  const bouche = type === "mal" ? "M5 11.6 Q8 8.6 11 11.6" : "M5 9.8 Q8 12.9 11 9.8";
+  return `<svg class="visage-prof ${type}" data-v="${type}" viewBox="0 0 16 16" width="13" height="13" aria-label="${type === "mal" ? "plus désavantagé" : "moins désavantagé"}"><circle cx="8" cy="8" r="6.9" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="5.7" cy="6.3" r="1.1" fill="currentColor"/><circle cx="10.3" cy="6.3" r="1.1" fill="currentColor"/><path d="${bouche}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+}
+function legendeProfils(L_) {
+  if (!PR || PR.cle !== cleProf()) { L_.innerHTML = `<b>Profils</b><div class="petit">Calcul en attente…</div>`; return; }
+  if (PR.erreur) { L_.innerHTML = `<b>Profils</b><div class="petit">${PR.erreur}</div>`; return; }
+  // les deux traits les plus marqués de chaque profil (valeurs-tests) : visage triste en rouge si le profil est plus
+  // désavantagé que la moyenne, souriant en vert s'il l'est moins
+  const traits = g => { const { hauts, bas } = traitsProf(g, 2);
+    return [...hauts.map(x => ({ t: x.t, s: `${visageProf("mal")} ${nomCourt(x.nom)}` })), ...bas.map(x => ({ t: -x.t, s: `${visageProf("bien")} ${nomCourt(x.nom)}` }))].sort((a, b) => b.t - a.t).slice(0, 2).map(x => x.s).join(" · ") || "proche de la moyenne"; };
+  L_.innerHTML = `<b>Profils de territoires</b>` +
+    Array.from({ length: PR.k }, (_, g) => `<div class="ligne-prof"><span style="background:${teinteProf(g)}"></span><div><span class="t1">Profil ${g + 1}<i>${nb(100 * PR.part[g])} %</i></span><span class="t2">${traits(g)}</span></div></div>`).join("") +
+    `<div class="petit">Du plus au moins désavantagé. ${visageProf("mal")} plus désavantagé que la moyenne, ${visageProf("bien")} moins. % : part de la population.</div>`;
+}
+
 // ---------- Légende et cartouche ----------
 // ---------- Export de la carte : toute la France ou la vue affichée ----------
 // En vue d'ensemble, pas de question. Après un zoom ou un déplacement, on propose les deux cadrages.
@@ -2624,7 +2830,11 @@ function exporterCSV() {
   const r100 = v => Number.isFinite(v) ? (100 * v).toFixed(1).replace(".", ",") : "";
   const champ = x => /[;"\n]/.test(String(x)) ? '"' + String(x).replace(/"/g, '""') + '"' : String(x);
   let entetes = ["code", "nom", "population"], colonnes = [];
-  if (mode === "double") {
+  if (mode === "profils" && PR && PR.cle === cleProf() && !PR.erreur) {
+    entetes.push("profil");
+    colonnes.push(i => PR.groupe[i] < 0 ? "" : PR.groupe[i] + 1);
+    for (const d of res.dims) { entetes.push(`rang ${d.nom}`); colonnes.push(i => r100(res.rangDim[d.id][i])); }
+  } else if (mode === "double") {
     const c = classesDouble(), noms = ["ni l'un ni l'autre", "exposé seulement", "défavorisé seulement", "double peine"];
     const nomVar = id => id === "score" ? "score de cumul" : indic(id).nom;
     entetes.push(`rang ${nomVar(dp.s)}`, `rang ${nomVar(dp.e)}`, `classe (seuil : ${seuilDP()[1]})`);
@@ -2645,7 +2855,7 @@ function exporterCSV() {
   const blob = new Blob(["\ufeff" + lignes.join("\r\n")], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `injustices_${mode === "double" ? "double_peine" : "cumul"}_${echelle}_${D.date}.csv`;
+  a.download = `injustices_${mode === "double" ? "double_peine" : mode === "profils" && PR ? "profils" : "cumul"}_${echelle}_${D.date}.csv`;
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   montrerMessage(`Tableau téléchargé : ${nb(U.n)} ${N().des}, rangs de 0 (le moins désavantagé) à 100 (le plus désavantagé).`, 4000);
 }
@@ -2665,6 +2875,7 @@ function legende() {
   }
   if (mode === "lisa") return legendeLisa(L_);
   if (mode === "facteurs") return legendeFacteurs(L_);
+  if (mode === "profils") return legendeProfils(L_);
   if (mode === "double") return legendeDouble(L_);
   let titre, bornes, note = "";
   if (vue === "compte") {
@@ -2705,6 +2916,7 @@ function utiliseIft() {
   if (mode === "liens") return entre(liens.x) || entre(liens.y);
   if (mode === "lisa") return entre(lisaReg.x) || entre(lisaReg.y);
   if (mode === "facteurs") return entre(fact.y) || fact.x.includes("ift");
+  if (mode === "profils") return viaScore;
   if (mode === "double") return entre(dp.s) || entre(dp.e);
   return vue === "ift" || (viaScore && ["score", "compte", "d:pesticides"].includes(vue));
 }
@@ -2718,7 +2930,8 @@ function resumeCarte() {
     : mode === "liens" && GW && GW.cle === cleLiens() ? interpretationGWR()
     : mode === "lisa" && LI && LI.cle === cleLisa() ? interpretationLisa()
     : mode === "facteurs" && FL && FL.cle === cleFL() ? interpretationFL()
-    : mode === "facteurs" && FG && !FG.erreur ? interpretationFG() : "";
+    : mode === "facteurs" && FG && !FG.erreur ? interpretationFG()
+    : mode === "profils" && PR && PR.cle === cleProf() && !PR.erreur ? interpretationProf() : "";
   const d = document.createElement("div"); d.innerHTML = texte;
   return d.textContent.replace(/\s+/g, " ").trim();
 }
@@ -2732,6 +2945,7 @@ function cartouche() {
   }
   if (mode === "lisa") return cartoucheLisa();
   if (mode === "facteurs") return cartoucheFacteurs();
+  if (mode === "profils") return cartoucheProfils();
   if (mode === "double") return cartoucheDouble();
   const titre = vue === "score" ? "Cumul des désavantages" : vue === "compte" ? "Nombre de dimensions défavorables" : vue.startsWith("d:") ? DIMENSIONS.find(d => "d:" + d.id === vue).nom : indic(vue).nom;
   const contenu = res.dims.map(d => `${d.nom.toLowerCase()} (${res.actifs.filter(ind => ind.dimension === d.id).map(ind => minus(ind.nom)).join(", ")})`).join(" ; ");
@@ -2789,7 +3003,7 @@ function expliquer() {
     <p>Le tableau du panneau compare deux groupes de même taille. Le premier réunit les 20 % de la population qui vivent dans les communes au niveau de vie médian le plus bas, le second les 20 % qui vivent dans les communes au niveau de vie le plus élevé. Si les premiers sont plus exposés à un désavantage que les seconds, ce désavantage s'ajoute à la pauvreté au lieu de la compenser. C'est la forme la plus claire d'injustice territoriale.</p>
 
     <h3>7. Les concentrations (LISA)</h3>
-    <p>Trois onglets d'analyse n'apparaissent que lorsque l'on coche la case « Analyses avancées ». Le premier, « Concentrations », cherche où les désavantages se concentrent. Pour chaque territoire, l'indice local de Moran (Anselin, 1995) compare sa valeur à la moyenne de ses voisins. Un territoire désavantagé entouré de territoires désavantagés forme une concentration (haut-haut). Un territoire favorisé entouré de favorisés forme une concentration d'avantages (bas-bas). Les cas contraires sont des îlots, désavantagés au milieu de voisins favorisés ou l'inverse. En version bivariée (Anselin, Syabri et Smirnov, 2002), on compare un indicateur ici à un autre chez les voisins, par exemple la pauvreté d'une commune et la surmortalité autour d'elle.</p>
+    <p>Quatre onglets d'analyse n'apparaissent que lorsque l'on coche la case « Analyses avancées ». Le premier, « Concentrations », cherche où les désavantages se concentrent. Pour chaque territoire, l'indice local de Moran (Anselin, 1995) compare sa valeur à la moyenne de ses voisins. Un territoire désavantagé entouré de territoires désavantagés forme une concentration (haut-haut). Un territoire favorisé entouré de favorisés forme une concentration d'avantages (bas-bas). Les cas contraires sont des îlots, désavantagés au milieu de voisins favorisés ou l'inverse. En version bivariée (Anselin, Syabri et Smirnov, 2002), on compare un indicateur ici à un autre chez les voisins, par exemple la pauvreté d'une commune et la surmortalité autour d'elle.</p>
     <p>Les voisins sont par défaut les territoires spatialement contigus (contiguïté dite reine). On peut élargir aux voisins des voisins, ou définir le voisinage par une distance ou par un nombre de plus proches voisins (Feuillet et al., 2026). Les quelques îles sans voisin reçoivent leur plus proche voisin. La significativité est estimée par permutations conditionnelles. Pour chaque territoire, on tire au hasard des voisins fictifs des centaines de fois et on regarde si la ressemblance observée dépasse celle du hasard. Comme on fait un test par territoire, on peut aussi appliquer la correction de Benjamini et Hochberg (1995), qui contrôle le taux de fausses découvertes. Le calcul suit celui du module esda de PySAL, avec lequel il a été vérifié.</p>
     <h3>8. Les liens locaux (GWR)</h3>
     <p>L'onglet « Liens locaux » s'intéresse aux corrélations spatiales entre deux indicateurs. On peut se demander si l'abstention suit la pauvreté, ou si les territoires qui perdent des emplois sont ceux qui étaient déjà les plus défavorisés. Une corrélation calculée sur toute la France donne un seul chiffre, qui peut masquer des situations très différentes d'une région à l'autre. La carte calcule donc la relation autour de chaque territoire, sur la base de ses voisins uniquement.</p>
@@ -2805,7 +3019,12 @@ function expliquer() {
     <p>La même décomposition est refaite autour de chaque territoire, sur la base de ses voisins pondérés par un noyau paramétrable, comme dans l'onglet des liens locaux. On obtient une matrice de corrélation géographiquement pondérée, son R² local et la part locale de chaque facteur. La carte résultante révèle le facteur dont la part est la plus forte, en teinte pâle quand le R² local est faible. Le calcul porte sur dix facteurs au plus, les premiers du classement national. </p>
     <p>Ce sont des associations entre territoires, pas des causes. La part d'un facteur dépend des autres facteurs retenus. L'autocorrélation spatiale rend les tests habituels trop optimistes, c'est pourquoi aucune probabilité n'est affichée.</p>
 
-    <h3>10. La double peine</h3>
+    <h3>10. Les profils de territoires</h3>
+    <p>Le score additionne les désavantages, mais ne dit pas lesquels vont ensemble. L'onglet « Profils » regroupe les territoires qui se ressemblent sur l'ensemble des dimensions cochées, qu'ils soient voisins ou non. Il suit la démarche classique de l'analyse des données (Lebart, Piron et Morineau, 2006), telle que la fonction HCPC de FactoMineR la met en œuvre (Husson, Josse et Pagès, 2010). Une analyse en composantes principales normée des rangs des dimensions, chaque territoire pesant selon sa population, garde les composantes qui réunissent 90 % de l'inertie, pour écarter le bruit. Une classification ascendante hiérarchique selon le critère de Ward (1963) regroupe ensuite les territoires, puis la partition est consolidée par la méthode des k-means. Pour les communes, trop nombreuses pour une classification directe dans le navigateur, une première partition en 100 classes sert de point de départ.</p>
+    <p>Le nombre de profils suggéré est celui où réunir deux profils de plus ferait perdre le plus d'information, relativement à la fusion suivante. On peut en choisir un autre. Les profils sont numérotés du plus au moins désavantagé, selon la moyenne de leurs rangs. Chacun est décrit par ses rangs moyens et par ses valeurs-tests, qui disent quelles dimensions le distinguent vraiment du reste du pays. La part des écarts d'une dimension expliquée par les profils (η²) dit si elle structure la typologie ou si elle varie indépendamment des autres. Les indicateurs peuvent être affichés à côté des dimensions pour aider à lire les profils, sans servir à les former. Les résultats ont été vérifiés contre FactoMineR sur des données simulées, avec des partitions identiques.</p>
+    <p>Ces profils sont des ressemblances statistiques. Ils changent avec les dimensions cochées, le nombre de profils et l'échelle, et une dimension dont beaucoup de territoires partagent la même valeur peut peser lourd dans la classification.</p>
+
+    <h3>11. La double peine</h3>
     <p>Corrélations, pentes et facteurs concernent l'association entre deux désavantages, mais ne disent pas où ils se cumulent. Une pente positive colore de la même façon une commune aisée et peu exposée et une commune pauvre et polluée, puisque les deux suivent la même relation. L'onglet « Double peine » revient donc aux niveaux au sein des variables. Pour chacun des deux indicateurs, un territoire est jugé défavorable s'il fait partie du tiers de la population la plus défavorisée, d'après les rangs de population (ou du quart, ou des 20 %, au choix). On obtient donc quatre classes. Le rouge foncé marque les territoires défavorables pour les deux, c'est-à-dire le cumul d'une vulnérabilité sociale et d'une exposition au cœur des travaux sur la justice environnementale (Walker, 2012 ; Padilla et al., 2014).</p>
     <p>La part de la population dans cette case est comparée à celle qu'on attendrait si les deux désavantages étaient répartis indépendamment, le produit des deux parts, environ un neuvième pour des tiers. Un rapport supérieur à 1 signale une inégalité d'exposition, les plus défavorisés étant surreprésentés parmi les plus exposés. Les rangs comparent les territoires entre eux, mais il convient de garder en tête que le tiers le plus exposé n'est pas forcément au-dessus d'un seuil sanitaire.</p>
     <p>Le panneau place aussi chaque territoire dans un nuage, selon ses deux rangs, et donne deux corrélations pondérées par la population, celle de Spearman sur les rangs et celle de Pearson sur les valeurs. Il calcule enfin l'indice de concentration utilisé en épidémiologie sociale (Kakwani, Wagstaff et van Doorslaer, 1997). Celui-ci mesure comment l'exposition se répartit quand on range la population du plus favorisé au plus défavorisé. Il vaut 0 si chacun est également exposé et se rapproche de 1 quand toute l'exposition se concentre chez les plus défavorisés.</p>
@@ -2862,10 +3081,12 @@ function expliquer() {
       <li>Fotheringham A. S., Brunsdon C., Charlton M. (2002), <i>Geographically Weighted Regression: The Analysis of Spatially Varying Relationships</i>, Chichester, Wiley.</li>
       <li>Grömping U. (2006), « Relative importance for linear regression in R: the package relaimpo », <i>Journal of Statistical Software</i>, 17(1), 1-27.</li>
       <li>Huang G., London J. K. (2012), « Cumulative environmental vulnerability and environmental justice in California's San Joaquin Valley », <i>International Journal of Environmental Research and Public Health</i>, 9, 1593-1608.</li>
+      <li>Husson F., Josse J., Pagès J. (2010), <i>Principal component methods – hierarchical clustering – partitional clustering: why would we need to choose for visualizing data?</i>, rapport technique, Agrocampus Ouest, Rennes.</li>
       ${indic("ift") ? `<li>Inserm (2021), <i>Pesticides et effets sur la santé. Nouvelles données</i>, collection Expertise collective, Montrouge, EDP Sciences.</li>` : ""}
       <li>Kakwani N., Wagstaff A., van Doorslaer E. (1997), « Socioeconomic inequalities in health: measurement, computation, and statistical inference », <i>Journal of Econometrics</i>, 77(1), 87-103.</li>
       <li>Launay L., Guillot F., Gaillard D., Medjkane M., Saint-Gérand T., Launoy G., Dejardin O. (2019), « Methodology for building a geographical accessibility health index throughout metropolitan France », <i>PLoS ONE</i>, 14(8), e0221417. ${lien('https://doi.org/10.1371/journal.pone.0221417', 'doi:10.1371/journal.pone.0221417')}</li>
       <li>Launay L., Guillot F., Medjkane M., Launoy G., Dejardin O. (2024), « Spatial accessibility to primary care in metropolitan France: results using the SCALE spatial accessibility index for all regions », <i>International Journal of Environmental Research and Public Health</i>, 21(3), 276. ${lien('https://doi.org/10.3390/ijerph21030276', 'doi:10.3390/ijerph21030276')}</li>
+      <li>Lebart L., Piron M., Morineau A. (2006), <i>Statistique exploratoire multidimensionnelle. Visualisation et inférence en fouilles de données</i>, 4e édition, Paris, Dunod.</li>
       <li>Lindeman R. H., Merenda P. F., Gold R. Z. (1980), <i>Introduction to Bivariate and Multivariate Analysis</i>, Glenview, Scott, Foresman.</li>
       <li>Marshall R. J. (1991), « Mapping disease and mortality rates using empirical Bayes estimators », <i>Journal of the Royal Statistical Society C</i>, 40(2), 283-294.</li>
       <li>Noble M., Wright G., Smith G., Dibben C. (2006), « Measuring multiple deprivation at the small-area level », <i>Environment and Planning A</i>, 38(1), 169-185.</li>
@@ -2883,6 +3104,7 @@ function expliquer() {
       <li>Vidal J.-P., Martin E., Franchistéguy L., Baillon M., Soubeyroux J.-M. (2010), « A 50-year high-resolution atmospheric reanalysis over France with the Safran system », <i>International Journal of Climatology</i>, 30(11), 1627-1644.</li>
       <li>Walker G. (2009), « Beyond distribution and proximity: exploring the multiple spatialities of environmental justice », <i>Antipode</i>, 41(4), 614-636.</li>
       <li>Walker G. (2012), <i>Environmental Justice: Concepts, Evidence and Politics</i>, Londres, Routledge.</li>
+      <li>Ward J. H. (1963), « Hierarchical grouping to optimize an objective function », <i>Journal of the American Statistical Association</i>, 58(301), 236-244.</li>
     </ul>
 
     <h2>Auteur et contributions</h2>
