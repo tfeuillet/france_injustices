@@ -206,6 +206,13 @@
   /* Analyses avancées : trois boutons côte à côte, sur le modèle des onglets principaux */
   .avancees { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin: 2px 0 10px; }
   .avancees button { font: inherit; padding: 5px 4px 6px; border: 1px solid #e4e2df; border-radius: 8px; background: #efeeec; color: #444; cursor: pointer; line-height: 1.2; text-align: center; }
+  #legende table.sig { border-collapse: separate; border-spacing: 2px; margin: 4px 0 2px; }
+  #legende table.sig th { position: relative; height: 64px; padding: 0; font-weight: 400; color: var(--gris); }
+  #legende table.sig th .v { position: absolute; left: 50%; bottom: 3px; transform-origin: 0 100%; transform: rotate(-50deg); font-size: 11px; line-height: 1; white-space: nowrap; }
+  #legende table.sig td.c { width: 15px; height: 15px; padding: 0; border-radius: 2px; }
+  #legende table.sig td.p { padding: 0 4px 0 0; font-weight: 600; white-space: nowrap; }
+  #legende table.sig .pt { display: inline-block; width: 11px; height: 11px; margin-right: 4px; vertical-align: -1px; border-radius: 2px; }
+  #legende table.sig td.n { padding-left: 6px; color: var(--gris); white-space: nowrap; text-align: right; }
   #legende .ligne-prof { display: flex; gap: 7px; align-items: flex-start; margin: 5px 0; }
   #legende .ligne-prof > span { flex: 0 0 13px; height: 13px; margin-top: 2px; border-radius: 2px; }
   #legende .ligne-prof > div { flex: 1; min-width: 0; }
@@ -275,6 +282,10 @@
     #legende .bornes > :last-child { text-align: right; }
     #legende .petit, #legende p, #legende details { display: none; }
     #legende .lecture { font-size: 9.5px; font-weight: 600; margin: 3px 0 0; line-height: 1.25; }
+    #legende table.sig td.c { width: 9px; height: 9px; }
+    #legende table.sig th .v { font-size: 8px; }
+    #legende table.sig th { height: 46px; }
+    #legende table.sig { border-spacing: 1px; }
     #fiche { left: 6px; right: 6px; top: auto; bottom: 20px; max-width: none; max-height: 48%; overflow-y: auto; font-size: 11.5px; z-index: 900; background: #fff; }
     .seulement-mobile { display: block; }
     .vers-panneau { text-align: center; font-size: 12.5px; color: var(--gris); padding: 6px; border-bottom: 1px solid var(--trait); }
@@ -2645,26 +2656,15 @@ function legendeFacteurs(L_) {
 // les territoires très peuplés font les profils et les petits se fondent dans quelques grands groupes)
 const PROF_DEFAUT = { k: 0, pop: false, vue: "dim" };
 let prof = { ...PROF_DEFAUT }, PR = null, travailleurProf = null, demandeProf = 0;
-// Palette catégorielle d'Okabe et Ito (2008), conçue pour rester distincte avec les formes courantes de daltonisme,
-// sans son noir, trop sombre, remplacé par un gris moyen. Les couleurs ne disent pas le rang des profils : elles
-// les identifient. Pour qu'un profil garde sa couleur
-// quand on change de réglages, chaque nouveau profil reprend la couleur du profil précédent dont les rangs
-// moyens sont les plus proches (appariement glouton), les profils nouveaux prenant les couleurs libres.
-const TEINTES_PROF = ["#E69F00", "#56B4E9", "#009E73", "#F0E442", "#D55E00", "#CC79A7", "#0072B2", "#999999"];
-let memoProf = null;
-function attribuerCouleursProf(r, dims) {
-  const cle = dims.map(d => d.id).join("."), K = r.k;
-  const moy = Array.from({ length: K }, (_, g) => dims.map((d, j) => r.variables[j].moyennes[g]));
-  const idx = new Array(K).fill(-1), prises = new Set();
-  if (memoProf && memoProf.cle === cle) {
-    const paires = [];
-    moy.forEach((a, g) => memoProf.moy.forEach((b, h) => paires.push([a.reduce((s, v, j) => s + (v - b[j]) ** 2, 0), g, h])));
-    paires.sort((u, v) => u[0] - v[0]);
-    for (const [, g, h] of paires) if (idx[g] < 0 && !prises.has(memoProf.idx[h])) { idx[g] = memoProf.idx[h]; prises.add(idx[g]); }
-  }
-  for (let g = 0; g < K; g++) if (idx[g] < 0) { let c = 0; while (prises.has(c)) c++; idx[g] = c; prises.add(c); }
-  memoProf = { cle, moy, idx };
-  return idx.map(c => TEINTES_PROF[c % TEINTES_PROF.length]);
+// Couleurs des profils, du plus au moins désavantagé : vermillon, puis des orangés et des jaunes de clarté
+// différente, et le vert pour le moins désavantagé. Les profils, rangés par niveau moyen de désavantage, se
+// répartissent régulièrement le long de la liste : le premier est toujours vermillon, le dernier toujours vert,
+// et les intermédiaires restent bien distincts (en les plaçant selon leur niveau, deux profils proches prenaient
+// deux jaunes presque identiques).
+const TEINTES_PROF = ["#D55E00", "#E97A1F", "#F59A2F", "#F8B746", "#F2CF3A", "#F6E87A", "#C5DE6A", "#009E73"];
+function attribuerCouleursProf(r) {
+  const K = r.k, L = TEINTES_PROF.length;
+  return Array.from({ length: K }, (_, g) => TEINTES_PROF[K > 1 ? Math.round(g * (L - 1) / (K - 1)) : 0]);
 }
 const teinteProf = g => PR && PR.couleurs ? PR.couleurs[g] : TEINTES_PROF[g];
 const pastille = (c, t = 11) => `<span style="display:inline-block;width:${t + 1}px;height:${t}px;background:${c};margin-right:5px;vertical-align:-1px"></span>`;
@@ -2688,7 +2688,7 @@ function preparerProfils() {
 function recevoirProfils(r, cle, dims, inds) {
   etatProf("");
   PR = Object.assign(r, { cle, dims, inds, echelle });
-  if (!r.erreur) PR.couleurs = attribuerCouleursProf(r, dims);
+  if (!r.erreur) PR.couleurs = attribuerCouleursProf(r);
   if (mode !== "profils") return;
   afficherResultatsProf(); colorer(); legende(); cartouche(); ecrireAdresse();
 }
@@ -2714,12 +2714,19 @@ function panneauProfils() {
 }
 
 // Ce qui distingue un profil : les variables aux valeurs-tests les plus fortes, au-dessus ou au-dessous
+// Ce qui caractérise un profil, lu comme dans le tableau : ses rangs moyens les plus élevés (au moins 65, cases
+// rouges) et les plus bas (au plus 35, cases vertes). Les valeurs-tests, qui comparent à la moyenne des
+// territoires et non à la médiane de la population, donnaient des traits qui ne collaient pas aux couleurs.
+const SEUIL_TRAIT = 0.15;
 function traitsProf(g, nMax = 2) {
-  const v = PR.dims.map((d, j) => ({ nom: d.nom.toLowerCase(), m: PR.variables[j].moyennes[g], t: PR.variables[j].vtest[g] }));
-  const hauts = v.filter(x => x.t >= 2 && x.m >= 0.55).sort((a, b) => b.t - a.t).slice(0, nMax);
-  const bas = v.filter(x => x.t <= -2 && x.m <= 0.45).sort((a, b) => a.t - b.t).slice(0, nMax);
+  const v = PR.dims.map((d, j) => ({ id: d.id, nom: d.nom.toLowerCase(), m: PR.variables[j].moyennes[g] }));
+  const hauts = v.filter(x => x.m >= 0.5 + SEUIL_TRAIT).sort((a, b) => b.m - a.m).slice(0, nMax);
+  const bas = v.filter(x => x.m <= 0.5 - SEUIL_TRAIT).sort((a, b) => a.m - b.m).slice(0, nMax);
   return { hauts, bas };
 }
+// noms courts des dimensions, pour la légende
+const NOMS_COURTS = { niveau_vie: "niveau de vie", services: "services", numerique: "numérique", education: "éducation",
+  environnement: "environnement", pesticides: "pesticides et eau", voix: "participation", sante: "santé", trajectoires: "trajectoires", temps_long: "temps long" };
 const nomCourt = t => t.toLowerCase().replace(/\s*\(.*?\)/g, "");
 // « en pesticides et eau comme en santé » : évite les « et » en cascade avec des noms qui en contiennent déjà
 const listeTraits = l => l.map(x => nomCourt(x.nom)).join(" comme en ");
@@ -2727,7 +2734,7 @@ function phraseTraits_(g) {
   const { hauts, bas } = traitsProf(g), morceaux = [];
   if (hauts.length) morceaux.push(`très ${accorde("désavantagés", "désavantagées")} en ${listeTraits(hauts)}`);
   if (bas.length) morceaux.push(`peu ${accorde("désavantagés", "désavantagées")} en ${listeTraits(bas)}`);
-  return morceaux.length ? morceaux.join(", mais ") : "proches de la moyenne dans toutes les dimensions";
+  return morceaux.length ? morceaux.join(", mais ") : "proches de la médiane dans toutes les dimensions";
 }
 // Les plus grandes villes (ou les territoires les plus peuplés) d'un profil
 function exemplesProf(g, n = 3) {
@@ -2794,13 +2801,15 @@ function visageProf(type) {
 function legendeProfils(L_) {
   if (!PR || PR.cle !== cleProf()) { L_.innerHTML = `<b>Profils</b><div class="petit">Calcul en attente…</div>`; return; }
   if (PR.erreur) { L_.innerHTML = `<b>Profils</b><div class="petit">${PR.erreur}</div>`; return; }
-  // les deux traits les plus marqués de chaque profil (valeurs-tests) : visage triste en rouge si le profil est plus
-  // désavantagé que la moyenne, souriant en vert s'il l'est moins
-  const traits = g => { const { hauts, bas } = traitsProf(g, 2);
-    return [...hauts.map(x => ({ t: x.t, s: `${visageProf("mal")} ${nomCourt(x.nom)}` })), ...bas.map(x => ({ t: -x.t, s: `${visageProf("bien")} ${nomCourt(x.nom)}` }))].sort((a, b) => b.t - a.t).slice(0, 2).map(x => x.s).join(" · ") || "proche de la moyenne"; };
-  L_.innerHTML = `<b>Profils de territoires</b>` +
-    Array.from({ length: PR.k }, (_, g) => `<div class="ligne-prof"><span style="background:${teinteProf(g)}"></span><div><span class="t1">Profil ${g + 1}<i>${nb(100 * PR.part[g])} %</i></span><span class="t2">${traits(g)}</span></div></div>`).join("") +
-    `<div class="petit">% : part de la population.</div>`;
+  // signature de chaque profil : une case par dimension, colorée selon son rang moyen comme dans le tableau du panneau
+  const court = d => NOMS_COURTS[d.id] || nomCourt(d.nom);
+  const tete = `<tr><th></th>${PR.dims.map(d => `<th><span class="v">${majus(court(d))}</span></th>`).join("")}<th></th></tr>`;
+  const lignes = Array.from({ length: PR.k }, (_, g) => `<tr><td class="p"><span class="pt" style="background:${teinteProf(g)}"></span>${g + 1}</td>${PR.dims.map((d, j) => {
+      const m = PR.variables[j].moyennes[g];
+      return `<td class="c" style="background:${couleur(m)}" title="${d.nom} : ${nb(100 * m)}"></td>`;
+    }).join("")}<td class="n">${nb(100 * PR.part[g])} %</td></tr>`).join("");
+  L_.innerHTML = `<b>Profils de territoires</b><table class="sig">${tete}${lignes}</table>
+    <div class="petit">Rang moyen de chaque profil dans chaque dimension, du vert (peu désavantagé) au rouge. % : part de la population.</div>`;
 }
 
 // ---------- Légende et cartouche ----------

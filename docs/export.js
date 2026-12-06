@@ -136,6 +136,25 @@ function dessinerLegende(ctx, x, y, largeur) {
       const t = [...el.children]; ctx.font = `30px ${police}`; ctx.fillStyle = "#555";
       t.forEach((s, k) => { ctx.textAlign = t.length === 1 ? "left" : k === 0 ? "left" : k === t.length - 1 ? "right" : "center"; ctx.fillText(s.textContent, x + (t.length === 1 ? 0 : k * largeur / (t.length - 1)), y + 32); });
       ctx.textAlign = "left"; y += 46;
+    } else if (el.tagName === "TABLE" && el.classList.contains("sig")) {
+      // signature des profils : noms des dimensions à la verticale, puis une rangée de cases par profil
+      const tete = [...el.querySelectorAll("th .v")].map(v => v.textContent), rangs = [...el.querySelectorAll("tr")].slice(1);
+      const c = 40, ecart = 5, x0 = x + 90;
+      // noms en biais (50°), comme à l'écran
+      const angle = 50 * Math.PI / 180;
+      ctx.font = `26px ${police}`; const hTete = Math.max(...tete.map(t => ctx.measureText(t).width)) * Math.sin(angle) + 16;
+      ctx.fillStyle = "#666";
+      tete.forEach((t, j) => { ctx.save(); ctx.translate(x0 + j * (c + ecart) + c / 2, y + hTete); ctx.rotate(-angle); ctx.fillText(t, 0, 0); ctx.restore(); });
+      y += hTete + 10;
+      for (const tr of rangs) {
+        const tds = [...tr.children], pt = tds[0].querySelector(".pt");
+        ctx.fillStyle = getComputedStyle(pt).backgroundColor; ctx.fillRect(x, y + 6, 28, 28);
+        ctx.font = `600 30px ${police}`; ctx.fillStyle = "#222"; ctx.fillText(tds[0].textContent.trim(), x + 38, y + 31);
+        tds.slice(1, -1).forEach((td, j) => { ctx.fillStyle = getComputedStyle(td).backgroundColor; ctx.fillRect(x0 + j * (c + ecart), y, c, c); });
+        ctx.font = `28px ${police}`; ctx.fillStyle = "#666"; ctx.fillText(tds.at(-1).textContent.trim(), x0 + tete.length * (c + ecart) + 12, y + 30);
+        y += c + ecart;
+      }
+      y += 6;
     } else if (el.classList.contains("ligne-prof")) {
       // ligne d'un profil : pastille, nom et part de la population, puis ses traits en petit
       ctx.fillStyle = getComputedStyle(el.firstElementChild).backgroundColor; ctx.fillRect(x, y + 12, 34, 30);
