@@ -50,10 +50,11 @@ const ARTICLES = {
   population: "l'évolution de la population", revenu_long: "l'évolution du rang de revenu", capital_long: "l'évolution du rang de capital immobilier"
 };
 // Indicateurs supplémentaires : plus fragiles ou en partie redondants, rangés à part (repliés)
-// catnat : les arrêtés dépendent aussi des démarches des communes ; la population en zone inondable mesure mieux l'exposition
+// catnat : principal mais non coché par défaut (absent de PROPOSES), car les arrêtés dépendent aussi des démarches
+// des communes ; la population en zone inondable mesure mieux l'exposition
 // fibre : elle couvre désormais presque tout le territoire et ne distingue plus guère les territoires (près de
 // la moitié de la population vit dans une commune raccordée à plus de 98 %)
-const SUPPLEMENTAIRES = new Set(["pauvrete", "revenu", "fibre", "revenu_long", "capital_long", "seveso", "abstention", "catnat"]);
+const SUPPLEMENTAIRES = new Set(["pauvrete", "revenu", "fibre", "revenu_long", "capital_long", "seveso", "abstention"]);
 // Sélection proposée : dans chaque dimension, les indicateurs de cette liste qui y figurent (à défaut, le premier
 // indicateur de la dimension). Une dimension dont tous les indicateurs sont supplémentaires n'est pas cochée.
 const PROPOSES = ["edi", "scale", "segregation", "pm25", "chaleur", "eau_nitrates", "icm", "emploi"];

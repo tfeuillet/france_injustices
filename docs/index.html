@@ -173,6 +173,7 @@
   details.choix > summary .compteurs { display: flex; gap: 18px; }
   details.choix > summary .compteur { display: flex; align-items: baseline; gap: 5px; }
   details.choix > summary .compteur b { font-size: 24px; line-height: 1; color: var(--accent); font-weight: 700; }
+  details.choix > summary .compteur b .sur { font-size: 16px; font-weight: 400; opacity: .75; }
   details.choix > summary .compteur small { font-size: 14px; color: var(--accent); font-weight: 400; }
   details.choix > summary .ligne2 { display: block; font-size: 12px; color: var(--gris); margin-top: 5px; }
   details.choix > summary .modifier { background: #fff; color: var(--accent); border: 1.5px solid var(--accent); font-weight: 600; font-size: 14px; padding: 7px 11px; border-radius: 6px; text-align: center; transition: background .15s, color .15s; }
@@ -207,6 +208,7 @@
   .avancees button { font: inherit; padding: 5px 4px 6px; border: 1px solid #e4e2df; border-radius: 8px; background: #efeeec; color: #444; cursor: pointer; line-height: 1.2; text-align: center; }
   #legende .ligne-prof { display: flex; gap: 7px; align-items: flex-start; margin: 5px 0; }
   #legende .ligne-prof > span { flex: 0 0 13px; height: 13px; margin-top: 2px; border-radius: 2px; }
+  #legende .ligne-prof > div { flex: 1; min-width: 0; }
   #legende .ligne-prof .t1 { display: flex; justify-content: space-between; gap: 10px; font-weight: 600; }
   #legende .ligne-prof .t1 i { font-style: normal; font-weight: 400; color: var(--gris); }
   #legende svg.visage-prof { vertical-align: -2px; }
@@ -914,9 +916,10 @@ function changerMode(m) { mode = m; document.getElementById("fiche").style.displ
 let listeOuverte = false;
 function resumeSelection() {
   const n = [...coches].filter(id => indic(id) && indic(id).cumul).length, d = res ? res.dims.length : 0;
+  const possibles = D.indicateurs.filter(ind => ind.cumul), nT = possibles.length, dT = new Set(possibles.map(ind => ind.dimension)).size;
   if (!n) return `<span class="compteurs"><span class="compteur"><b>0</b><small>indicateur</small></span></span><span class="ligne2">Cochez au moins un indicateur pour calculer le score.</span>`;
   const defaut = D.indicateurs.filter(ind => ind.cumul && ind.defaut).map(ind => ind.id).sort().join() === [...coches].sort().join();
-  return `<span class="compteurs"><span class="compteur"><b>${n}</b><small>indicateur${n > 1 ? "s" : ""}</small></span><span class="compteur"><b>${d}</b><small>dimension${d > 1 ? "s" : ""}</small></span></span>
+  return `<span class="compteurs"><span class="compteur"><b>${n}<span class="sur">/${nT}</span></b><small>indicateur${n > 1 ? "s" : ""}</small></span><span class="compteur"><b>${d}<span class="sur">/${dT}</span></b><small>dimension${d > 1 ? "s" : ""}</small></span></span>
     <span class="ligne2">${defaut ? "Sélection par défaut. À vous de choisir ce qui relève de l'injustice." : "Votre propre sélection."}</span>`;
 }
 function cocher(id, oui) { if (oui) coches.add(id); else coches.delete(id); mettreAJour(true); }
@@ -2388,8 +2391,8 @@ function legendeDouble(L_) {
 const FACT_DEFAUT = { y: "icm", x: null, carte: "dominant", noyau: "bicarre", k: { commune: 500, epci: 80, bv: 100, ze: 40 }, pop: true };
 let fact = JSON.parse(JSON.stringify(FACT_DEFAUT)), FG = null, FL = null, travailleurFact = null, demandeFact = 0, minuterieFact = null;
 // couleurs des facteurs, du plus important au moins important (pas de bleu)
-// palette claire, inspirée de Set3 (ColorBrewer), sans ses bleus ni son gris (réservé aux données manquantes)
-const TEINTES_FACT = ["#fb8072", "#8dd3c7", "#fdb462", "#bc80bd", "#b3de69", "#fccde5", "#ffed6f", "#bebada", "#ccebc5", "#e5c494"];
+// palette d'Okabe et Ito (sans son noir), complétée par trois couleurs de Paul Tol pour aller jusqu'à dix
+const TEINTES_FACT = ["#E69F00", "#56B4E9", "#009E73", "#F0E442", "#D55E00", "#CC79A7", "#0072B2", "#999999", "#882255", "#DDCC77"];
 const VOISINS_FACT = { commune: [200, 500, 1000, 2000], epci: [40, 80, 150, 300], bv: [50, 100, 200, 400], ze: [20, 40, 80, 150] };
 
 // cible par défaut : la surmortalité si elle existe ; facteurs par défaut : la sélection proposée pour le cumul
@@ -2638,13 +2641,16 @@ function legendeFacteurs(L_) {
 // ---------- Profils de territoires (ACP, classification de Ward, consolidation) ----------
 // Les territoires sont regroupés selon leurs rangs dans les dimensions cochées dans l'onglet Cumul.
 // Calcul dans profils.js (Worker) ; on décrit ensuite chaque profil par ses rangs moyens et ses valeurs-tests.
-const PROF_DEFAUT = { k: 0, pop: true, vue: "dim" };
+// par défaut, sans pondération : on veut une typologie de territoires, pas de population (avec la pondération,
+// les territoires très peuplés font les profils et les petits se fondent dans quelques grands groupes)
+const PROF_DEFAUT = { k: 0, pop: false, vue: "dim" };
 let prof = { ...PROF_DEFAUT }, PR = null, travailleurProf = null, demandeProf = 0;
-// Palette catégorielle claire, inspirée de Set2 (ColorBrewer, tmap), sans son bleu, remplacé par un lilas.
-// Les couleurs ne disent pas le rang des profils : elles les identifient. Pour qu'un profil garde sa couleur
+// Palette catégorielle d'Okabe et Ito (2008), conçue pour rester distincte avec les formes courantes de daltonisme,
+// sans son noir, trop sombre, remplacé par un gris moyen. Les couleurs ne disent pas le rang des profils : elles
+// les identifient. Pour qu'un profil garde sa couleur
 // quand on change de réglages, chaque nouveau profil reprend la couleur du profil précédent dont les rangs
 // moyens sont les plus proches (appariement glouton), les profils nouveaux prenant les couleurs libres.
-const TEINTES_PROF = ["#fc8d62", "#66c2a5", "#e78ac3", "#a6d854", "#ffd92f", "#e5c494", "#cab2d6", "#c49c94"];
+const TEINTES_PROF = ["#E69F00", "#56B4E9", "#009E73", "#F0E442", "#D55E00", "#CC79A7", "#0072B2", "#999999"];
 let memoProf = null;
 function attribuerCouleursProf(r, dims) {
   const cle = dims.map(d => d.id).join("."), K = r.k;
@@ -2698,7 +2704,7 @@ function couleursProfils() {
 }
 
 function panneauProfils() {
-  const ks = [0, 2, 3, 4, 5, 6, 7, 8].map(k => `<option value="${k}" ${prof.k === k ? "selected" : ""}>${k ? k + " profils" : "Nombre suggéré"}</option>`).join("");
+  const ks = [0, 2, 3, 4, 5, 6, 7, 8].map(k => `<option value="${k}" ${prof.k === k ? "selected" : ""}>${k ? k + " profils" : "Nombre optimal"}</option>`).join("");
   return `
     <p class="petit">Regroupe les ${N().des} qui se ressemblent sur les ${res.dims.length} dimensions cochées. <span class="lien" onclick="changerMode('cumul')">Modifier les dimensions</span></p>
     <div class="reglages"><span>Nombre de profils</span><select onchange="reglerProf('k', +this.value)">${ks}</select></div>
@@ -2760,7 +2766,7 @@ function afficherResultatsProf() {
     <h2>Exemples</h2>${exemples}
     <h2>Combien de profils ?</h2>
     <div style="display:flex;gap:3px;height:66px;align-items:flex-end;max-width:280px">${gains}</div>
-    <p class="petit">Information perdue à chaque regroupement. Suggéré : ${PR.suggere}. ACP, classification de Ward et k-means (voir la Méthode).</p>`;
+    <p class="petit">Information perdue à chaque regroupement. Nombre optimal (critère de HCPC) : ${PR.suggere}. ACP, classification de Ward et k-means (voir la Méthode).</p>`;
 }
 
 function montrerProfils(i) {
@@ -2794,7 +2800,7 @@ function legendeProfils(L_) {
     return [...hauts.map(x => ({ t: x.t, s: `${visageProf("mal")} ${nomCourt(x.nom)}` })), ...bas.map(x => ({ t: -x.t, s: `${visageProf("bien")} ${nomCourt(x.nom)}` }))].sort((a, b) => b.t - a.t).slice(0, 2).map(x => x.s).join(" · ") || "proche de la moyenne"; };
   L_.innerHTML = `<b>Profils de territoires</b>` +
     Array.from({ length: PR.k }, (_, g) => `<div class="ligne-prof"><span style="background:${teinteProf(g)}"></span><div><span class="t1">Profil ${g + 1}<i>${nb(100 * PR.part[g])} %</i></span><span class="t2">${traits(g)}</span></div></div>`).join("") +
-    `<div class="petit">Du plus au moins désavantagé. ${visageProf("mal")} plus désavantagé que la moyenne, ${visageProf("bien")} moins. % : part de la population.</div>`;
+    `<div class="petit">% : part de la population.</div>`;
 }
 
 // ---------- Légende et cartouche ----------
@@ -3020,8 +3026,8 @@ function expliquer() {
     <p>Ce sont des associations entre territoires, pas des causes. La part d'un facteur dépend des autres facteurs retenus. L'autocorrélation spatiale rend les tests habituels trop optimistes, c'est pourquoi aucune probabilité n'est affichée.</p>
 
     <h3>10. Les profils de territoires</h3>
-    <p>Le score additionne les désavantages, mais ne dit pas lesquels vont ensemble. L'onglet « Profils » regroupe les territoires qui se ressemblent sur l'ensemble des dimensions cochées, qu'ils soient voisins ou non. Il suit la démarche classique de l'analyse des données (Lebart, Piron et Morineau, 2006), telle que la fonction HCPC de FactoMineR la met en œuvre (Husson, Josse et Pagès, 2010). Une analyse en composantes principales normée des rangs des dimensions, chaque territoire pesant selon sa population, garde les composantes qui réunissent 90 % de l'inertie, pour écarter le bruit. Une classification ascendante hiérarchique selon le critère de Ward (1963) regroupe ensuite les territoires, puis la partition est consolidée par la méthode des k-means. Pour les communes, trop nombreuses pour une classification directe dans le navigateur, une première partition en 100 classes sert de point de départ.</p>
-    <p>Le nombre de profils suggéré est celui où réunir deux profils de plus ferait perdre le plus d'information, relativement à la fusion suivante. On peut en choisir un autre. Les profils sont numérotés du plus au moins désavantagé, selon la moyenne de leurs rangs. Chacun est décrit par ses rangs moyens et par ses valeurs-tests, qui disent quelles dimensions le distinguent vraiment du reste du pays. La part des écarts d'une dimension expliquée par les profils (η²) dit si elle structure la typologie ou si elle varie indépendamment des autres. Les indicateurs peuvent être affichés à côté des dimensions pour aider à lire les profils, sans servir à les former. Les résultats ont été vérifiés contre FactoMineR sur des données simulées, avec des partitions identiques.</p>
+    <p>Le score additionne les désavantages, mais ne dit pas lesquels vont ensemble. L'onglet « Profils » regroupe les territoires qui se ressemblent sur l'ensemble des dimensions cochées, qu'ils soient voisins ou non. Il suit la démarche classique de l'analyse des données (Lebart, Piron et Morineau, 2006), telle que la fonction HCPC de FactoMineR la met en œuvre (Husson, Josse et Pagès, 2010). Une analyse en composantes principales normée des rangs des dimensions garde les composantes qui réunissent 90 % de l'inertie, pour écarter le bruit. Une classification ascendante hiérarchique selon le critère de Ward (1963) regroupe ensuite les territoires, puis la partition est consolidée par la méthode des k-means. Pour les communes, trop nombreuses pour une classification directe dans le navigateur, une première partition en 100 classes sert de point de départ.</p>
+    <p>Le nombre optimal de profils, au sens du critère de HCPC, est celui où réunir deux profils de plus ferait perdre le plus d'information, relativement à la fusion suivante. On peut en choisir un autre. Par défaut, chaque territoire compte pour un, pour obtenir une typologie de territoires. On peut aussi pondérer par la population : les territoires peuplés font alors les profils. Les profils sont numérotés du plus au moins désavantagé, selon la moyenne de leurs rangs. Chacun est décrit par ses rangs moyens et par ses valeurs-tests, qui disent quelles dimensions le distinguent vraiment du reste du pays. La part des écarts d'une dimension expliquée par les profils (η²) dit si elle structure la typologie ou si elle varie indépendamment des autres. Les indicateurs peuvent être affichés à côté des dimensions pour aider à lire les profils, sans servir à les former. Les résultats ont été vérifiés contre FactoMineR sur des données simulées, avec des partitions identiques.</p>
     <p>Ces profils sont des ressemblances statistiques. Ils changent avec les dimensions cochées, le nombre de profils et l'échelle, et une dimension dont beaucoup de territoires partagent la même valeur peut peser lourd dans la classification.</p>
 
     <h3>11. La double peine</h3>
