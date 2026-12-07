@@ -2656,15 +2656,31 @@ function legendeFacteurs(L_) {
 // les territoires très peuplés font les profils et les petits se fondent dans quelques grands groupes)
 const PROF_DEFAUT = { k: 0, pop: false, vue: "dim" };
 let prof = { ...PROF_DEFAUT }, PR = null, travailleurProf = null, demandeProf = 0;
-// Couleurs des profils, du plus au moins désavantagé : vermillon, puis des orangés et des jaunes de clarté
-// différente, et le vert pour le moins désavantagé. Les profils, rangés par niveau moyen de désavantage, se
-// répartissent régulièrement le long de la liste : le premier est toujours vermillon, le dernier toujours vert,
-// et les intermédiaires restent bien distincts (en les plaçant selon leur niveau, deux profils proches prenaient
-// deux jaunes presque identiques).
-const TEINTES_PROF = ["#D55E00", "#E97A1F", "#F59A2F", "#F8B746", "#F2CF3A", "#F6E87A", "#C5DE6A", "#009E73"];
-function attribuerCouleursProf(r) {
-  const K = r.k, L = TEINTES_PROF.length;
-  return Array.from({ length: K }, (_, g) => TEINTES_PROF[K > 1 ? Math.round(g * (L - 1) / (K - 1)) : 0]);
+// Couleurs des profils. Les profils sont des catégories (une variable nominale) : selon Bertin, on les
+// distingue par la teinte, variable sélective, à valeur (clarté) à peu près égale, pour ne suggérer aucun ordre
+// (une gamme de clartés, réservée aux quantités, ferait lire un gradient qui n'existe pas). Seuls les deux
+// extrêmes portent un sens : le profil le plus désavantagé en rouge, le moins désavantagé en vert. Les profils
+// intermédiaires prennent des teintes neutres vis-à-vis du désavantage, de clarté voisine (L* entre 55 et 77),
+// toutes séparées d'au moins 28 unités dans l'espace CIELab. Pour qu'un profil garde sa couleur quand on change
+// de réglages, chaque intermédiaire reprend la teinte du profil précédent le plus proche (rangs moyens).
+const TEINTE_HAUT = "#D6505E", TEINTE_BAS = "#3FA36B";
+const TEINTES_MILIEU = ["#DA78A6", "#D9BE3C", "#A97B55", "#E8893A", "#8E9B3B", "#2C9E9A"];   // rose, jaune, brun, orange, olive, sarcelle
+let memoProf = null;
+function attribuerCouleursProf(r, dims) {
+  const K = r.k, cle = dims.map(d => d.id).join(".");
+  const moy = Array.from({ length: K }, (_, g) => dims.map((d, j) => r.variables[j].moyennes[g]));
+  const c = new Array(K).fill(null);
+  c[0] = TEINTE_HAUT; if (K > 1) c[K - 1] = TEINTE_BAS;
+  const prises = new Set();
+  if (memoProf && memoProf.cle === cle) {
+    const paires = [];
+    for (let g = 1; g < K - 1; g++) memoProf.moy.forEach((b, h) => { if (TEINTES_MILIEU.includes(memoProf.c[h])) paires.push([moy[g].reduce((s, v, j) => s + (v - b[j]) ** 2, 0), g, h]); });
+    paires.sort((u, v) => u[0] - v[0]);
+    for (const [, g, h] of paires) if (!c[g] && !prises.has(memoProf.c[h])) { c[g] = memoProf.c[h]; prises.add(c[g]); }
+  }
+  for (let g = 1; g < K - 1; g++) if (!c[g]) { const t = TEINTES_MILIEU.find(x => !prises.has(x)); c[g] = t; prises.add(t); }
+  memoProf = { cle, moy, c };
+  return c;
 }
 const teinteProf = g => PR && PR.couleurs ? PR.couleurs[g] : TEINTES_PROF[g];
 const pastille = (c, t = 11) => `<span style="display:inline-block;width:${t + 1}px;height:${t}px;background:${c};margin-right:5px;vertical-align:-1px"></span>`;
@@ -2688,7 +2704,7 @@ function preparerProfils() {
 function recevoirProfils(r, cle, dims, inds) {
   etatProf("");
   PR = Object.assign(r, { cle, dims, inds, echelle });
-  if (!r.erreur) PR.couleurs = attribuerCouleursProf(r);
+  if (!r.erreur) PR.couleurs = attribuerCouleursProf(r, dims);
   if (mode !== "profils") return;
   afficherResultatsProf(); colorer(); legende(); cartouche(); ecrireAdresse();
 }
