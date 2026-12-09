@@ -62,6 +62,10 @@ Le bouton « Cite this repository » de GitHub donne la même référence aux fo
 
 Le code est sous licence MIT (fichier `LICENSE`). Les données de `docs/data/` sont dérivées de sources publiques, qui gardent chacune leurs propres conditions de réutilisation, la Licence Ouverte d'Etalab pour la plupart. Les données de Solagro ne sont jamais publiées.
 
+## Un outil voisin
+
+Construit sur la même architecture et les mêmes intercommunalités, [Redessiner les régions françaises](https://tfeuillet.github.io/france_regions/) ([dépôt](https://github.com/tfeuillet/france_regions)) propose des découpages régionaux alternatifs de la France selon plusieurs logiques, de la compétitivité économique aux fleuves, et compare ce qu'elles produisent.
+
 ## Contribuer
 
 Les remarques, corrections et propositions d'indicateurs sont les bienvenues, par courriel ou en ouvrant une proposition (*issue*) sur GitHub.

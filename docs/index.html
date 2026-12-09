@@ -221,6 +221,8 @@
   #legende svg.visage-prof { vertical-align: -2px; }
   #legende svg.mal { color: #c62828; } #legende svg.bien { color: #1a9641; }
   #legende .ligne-prof .t2 { display: block; font-size: 11px; color: var(--gris); line-height: 1.3; }
+  .voisin { margin: 22px 0 4px; padding-top: 10px; border-top: 1px solid #e6e1da; font-size: 12.5px; color: var(--gris); }
+  .voisin a { color: var(--accent); }
   table.portrait { border-collapse: separate; border-spacing: 2px; font-size: 12px; }
   table.portrait td { padding: 2px 4px; }
   .profil { margin: 6px 0 8px; line-height: 1.35; }
@@ -1047,7 +1049,11 @@ function montrer(i, couche) {
 }
 
 // ---------- Panneau de droite ----------
-function panneau() {
+// Lien vers l'outil voisin, ajouté au bas du panneau quel que soit l'onglet
+const OUTIL_VOISIN = `<p class="voisin">Du même auteur : <a href="https://tfeuillet.github.io/france_regions/" target="_blank" rel="noopener">Redessiner les régions françaises</a></p>`;
+function voisin() { const p = document.getElementById("panneau"); if (p && !p.querySelector(".voisin")) p.insertAdjacentHTML("beforeend", OUTIL_VOISIN); }
+function panneau() { panneauSeul(); voisin(); }
+function panneauSeul() {
   const optInd = liste => liste.map(ind => `<option value="${ind.id}" ${vue === ind.id ? "selected" : ""}>${ind.nom}</option>`).join("");
   const options = `<option value="score" ${vue === "score" ? "selected" : ""}>Cumul des désavantages (score)</option>
     <option value="compte" ${vue === "compte" ? "selected" : ""}>Nombre de dimensions défavorables</option>
@@ -3089,6 +3095,9 @@ function expliquer() {
     <h2>Sources et mise à jour</h2>
     <p>Les données sont téléchargées automatiquement auprès de l'Insee, d'Eurostat, de la DREES, de Santé publique France, de l'Urssaf, de l'Arcep, de l'Ineris, de Géorisques, du ministère de l'Intérieur, du ministère de la Santé, des ministères de l'Éducation nationale et de l'Enseignement supérieur, de Météo-France et de data.gouv.fr, et mises à jour à chaque nouveau passage des scripts. ${indic("ift") ? `L'usage agricole des pesticides vient de la ${lien(ADONIS.lien, "carte Adonis de Solagro")}, dont les données sont fournies sur demande.` : ""} Dernière mise à jour le ${dateFr(D.date)}. Les trajectoires longues viennent de Julia Cagé et Thomas Piketty (2023), ${lien("https://unehistoireduconflitpolitique.fr/telecharger.html", "<i>Une histoire du conflit politique. Élections et inégalités sociales en France, 1789-2022</i>")}, Le Seuil. Contours des communes et des intercommunalités ${lien("https://www.data.gouv.fr/datasets/contours-administratifs/", "Etalab, d'après l'IGN")}.</p>
     <table><tr><th>Indicateur</th><th>État lors de la dernière mise à jour</th></tr>${rapport}</table>
+
+    <h2>Un outil voisin</h2>
+    <p>Construit sur la même architecture et les mêmes intercommunalités, <a href="https://tfeuillet.github.io/france_regions/" target="_blank" rel="noopener">Redessiner les régions françaises</a> propose des découpages régionaux alternatifs de la France. On peut y tester plusieurs logiques, de la compétitivité économique à la solidarité entre territoires riches et pauvres, en passant par les trajets quotidiens, l'histoire ou les fleuves, et comparer ce qu'elles produisent.</p>
 
     <h2>Pour citer cet outil</h2>
     <p>Feuillet T. (2026), <i>Les injustices territoriales en France</i>, outil cartographique interactif, Université de Caen Normandie, UMR CNRS IDEES. ${DOI ? `<a href="https://doi.org/${DOI}" target="_blank" rel="noopener">https://doi.org/${DOI}</a>` : `<a href="https://tfeuillet.github.io/france_injustices/" target="_blank" rel="noopener">https://tfeuillet.github.io/france_injustices/</a>`}</p>
